@@ -1,0 +1,122 @@
+{
+  "baseline_version": 1,
+  "kind": "refactor_baseline",
+  "generated_at": "2026-12-16T01:04:29.647546+00:00",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.5-x86_64-with-glibc2.41",
+    "ci_python": "3.11",
+    "note": "基线在本地 3.13.5 上采集；CI（daily-collect.yml / test.yml）使用 3.11。工程为纯标准库实现，未使用 3.12+ 语法，结论应可迁移，但复跑对比请在 3.11 下确认。"
+  },
+  "git": {
+    "branch": "trae/agent-80eee0841aa41769",
+    "head": "109e9581920d7cad92e105f5647c18058b8aa8a9",
+    "last_commit": "109e958 2026-12-14 chore: auto-collect research reports 2026-12-14",
+    "dirty_before_baseline": false
+  },
+  "inventory": {
+    "root_python_modules": 89,
+    "root_json_artifacts": 83,
+    "html_pages": 10,
+    "js_files": 13,
+    "test_files": 125,
+    "workflows": 11,
+    "python_loc": 18513
+  },
+  "dag": {
+    "nodes": 35,
+    "acyclic": true,
+    "node_order": [
+      "intelligence",
+      "claims_build",
+      "trust_build",
+      "temporal_build",
+      "trend_intelligence",
+      "calibration",
+      "decision_build",
+      "decision_stability",
+      "decision_credibility",
+      "counterfactual",
+      "scenario",
+      "scenario_matrix",
+      "action_triggers",
+      "execution_readiness",
+      "audit_ledger",
+      "change_impact",
+      "contract",
+      "shards_check",
+      "evaluation",
+      "quality_metrics_gate",
+      "production_replay",
+      "replay_compare",
+      "review",
+      "feedback_attribution",
+      "decision_ledger",
+      "knowledge_graph",
+      "validate_kg",
+      "module_health",
+      "module_health_trend",
+      "trend_attribution",
+      "optimization_backlog",
+      "daily_risk_radar",
+      "owner_risk_view",
+      "freshness",
+      "evidence_availability"
+    ]
+  },
+  "tests": {
+    "command": "python3 -m unittest discover tests/",
+    "total": 1086,
+    "duration_sec": 37.01,
+    "failures": 1,
+    "status": "RED",
+    "failing": [
+      {
+        "test": "test_real_state_recall_fixed",
+        "id": "test_resolution_benchmark.TestResolutionBenchmark.test_real_state_recall_fixed"
+      }
+    ]
+  },
+  "artifact_fingerprints": {
+    "data.json": {
+      "sha256": "63f51683bf127ee1df5a1b2de76e1d90c165ee8a29614359459354588d17139e",
+      "bytes": 4688322
+    },
+    "intelligence.json": {
+      "sha256": "da0eed738c5155210d16223d88c7781419a864bd1830083b566579a40b56be5e",
+      "bytes": 27834987
+    },
+    "claims.json": {
+      "sha256": "dfaeb9685de435400b552d59f8a4793959f370dc62211842d6c415da36ee9f35",
+      "bytes": 11980307
+    },
+    "canonical_events.json": {
+      "sha256": "8a255195ed28a7d30c071ae1b749d761d90c5c4568c4c1c8c692a7a792004a9f",
+      "bytes": 3754235
+    },
+    "second_brain.json": {
+      "sha256": "81720737c8db50ac21013e2b2f37aaf5de423c955c4b6852f721464c41f3834d",
+      "bytes": 43105
+    },
+    "knowledge_graph.json": {
+      "sha256": "54db8fa4da367c4bd16e6770f6a2c452e35da5d3a0c0291fd94f582d2863d031",
+      "bytes": 13903199
+    },
+    "review_queue.json": {
+      "sha256": "c7fa1cba479e8fe191e40071004875c26211f52bf664688529db0e93d7874368",
+      "bytes": 147862
+    }
+  },
+  "known_issues": [
+    {
+      "id": "BL-001",
+      "severity": "high",
+      "title": "test_resolution_benchmark.test_real_state_recall_fixed 失败（fp=1, precision=0.75）",
+      "repro": "python3 -m unittest tests.test_resolution_benchmark",
+      "detail": "resolution_benchmark 在活数据上给出 fp=1：identity_resolver 提议合并 Serenova Re 的两个 CE（cev_1b7d26779a15 capital / cev_c80152a0085d rating），但该线程不在 second_brain.entity_threads 派生的 gold 里，被计为 precision 分母中的假阳性。",
+      "root_cause": "gold 由 second_brain.json 每日重建，覆盖范围随数据漂移；resolver 提案侧不校验提案是否被 gold 覆盖，指标把“gold 未覆盖”与“误合并”混为一谈；测试却对 fp==0 做硬断言。",
+      "impact": "daily-collect.yml 的 Run tests 步骤会因此红灯，阻塞整条每日发布链。",
+      "owner_decision": "属既有缺陷（非本次改造引入），改造期间应作为已知红基线记录，不与重构改动混在同一 PR。"
+    }
+  ]
+}
