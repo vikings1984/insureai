@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from event_registry import load_registry, upsert, validate as _validate_registry
+from core.event_registry import load_registry, upsert, validate as _validate_registry
 
 from core.paths import ROOT
 REGISTRY = ROOT / "canonical_events.json"

@@ -60,7 +60,7 @@ def run_collection():
     """运行采集脚本（可选；默认只读评估现有 data.json；collect.py 为增量合并，不清空）"""
     print("运行采集脚本...", file=sys.stderr)
     result = subprocess.run(
-        [sys.executable, str(PROJECT_ROOT / "collect.py")],
+        [sys.executable, "-m", "ingest.collect"],
         capture_output=True, text=True, timeout=180, cwd=str(PROJECT_ROOT)
     )
     if result.returncode != 0:

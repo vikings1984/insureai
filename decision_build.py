@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import json
 from pathlib import Path
-from contract import EXPECTED_VERSION
+from core.contract import EXPECTED_VERSION
 from decision import ROLE_ACTIONS, build_decisions, context_coverage
 
 from core.paths import ROOT

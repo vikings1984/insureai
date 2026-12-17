@@ -17,7 +17,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 from intelligence import _event_similarity
 from radar import TOPIC_LABELS
 

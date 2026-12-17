@@ -31,7 +31,7 @@ jobs:
           python-version: '3.11'
 
       - name: Collect research reports
-        run: python3 collect_research.py
+        run: python3 -m ingest.collect_research
 
       - name: Commit research.json
         run: |

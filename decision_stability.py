@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from datetime import datetime, timezone
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 
 from core.paths import ROOT
 HISTORY = ROOT / "decision_history.json"

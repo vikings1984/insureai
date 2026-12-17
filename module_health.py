@@ -4,7 +4,7 @@
 from __future__ import annotations
 import json
 from pathlib import Path
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 from core.paths import ROOT
 ATTRIBUTION = ROOT / "feedback_attribution.json"
 KG = ROOT / "knowledge_graph.json"

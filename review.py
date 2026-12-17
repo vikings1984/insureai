@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from trend_attribution import build_attribution
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 from core.paths import ROOT
 INTEL = ROOT / 'intelligence.json'
 QUEUE = ROOT / 'review_queue.json'

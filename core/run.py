@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from contract import SCHEMA_VERSIONS
+from core.contract import SCHEMA_VERSIONS
 
 from core.paths import ROOT
 RUN_FILENAME = "run.json"

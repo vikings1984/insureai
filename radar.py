@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from math import log1p
 
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 
 TOPIC_LABELS = {
     "ai_intelligent": "AI智能化", "pension_finance": "养老金融",

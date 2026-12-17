@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 
 from core.paths import ROOT
 OUTPUT = ROOT / "change_impact.json"

@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from event_registry import (
+from core.event_registry import (
     VERSION as REGISTRY_VERSION,
     resolve as _registry_resolve,
     event_type_domain,

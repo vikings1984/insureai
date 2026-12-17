@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import claims
-from source_tiers import tier_for_item
+from core.source_tiers import tier_for_item
 
 
 def _item(id_, title, source, domain, published_at="2026-08-21T10:00:00+00:00", **extra):

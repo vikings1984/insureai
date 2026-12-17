@@ -17,7 +17,7 @@ translate.py — 英文资讯免费翻译为中文（零依赖，仅标准库）
 限流：请求间 sleep，单次运行翻译预算（条数）有限，存量英文随每日 CI 增量消化。
 
 用法（被 collect.py 调用）：
-    from translate import translate_news
+    from ingest.translate import translate_news
     translated = translate_news(merged_news, budget=40)
 """
 
@@ -189,7 +189,7 @@ def translate_news(news_list, budget=40, cache=None, verbose=True):
 
 if __name__ == "__main__":
     # 独立运行：翻译 data.json 中未翻译的英文条目（调试用）
-    import collect
+    from ingest import collect
     data = collect.load_existing()
     n = translate_news(data.get("news", []), budget=10)
     if n:

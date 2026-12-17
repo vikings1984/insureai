@@ -6,7 +6,7 @@ import re
 from collections import Counter
 from urllib.parse import urlparse
 
-from source_tiers import TIER_TRUST_WEIGHTS, tier_for_item
+from core.source_tiers import TIER_TRUST_WEIGHTS, tier_for_item
 
 def _domain(item):
     try: return urlparse(item.get("source_url") or "").netloc.lower()

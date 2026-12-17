@@ -783,7 +783,7 @@ def run(dry_run=False, per_source_limit=10):
     # 使任意 Evidence 可经 Article → Snapshot → Original URL 回溯（方案 §4.3 / 附录 B）。
     if not dry_run:
         try:
-            from snapshot import build_snapshot, persist_snapshot
+            from ingest.snapshot import build_snapshot, persist_snapshot
             for c in collected:
                 snap = build_snapshot(
                     c.get("title", ""), c.get("summary", ""), c.get("source_url", ""),
@@ -861,7 +861,7 @@ def run(dry_run=False, per_source_limit=10):
 
     # 英文资讯免费翻译为中文（标题/摘要补充 title_zh/summary_zh，带持久化缓存）
     try:
-        import translate
+        from ingest import translate
         translate.translate_news(merged, budget=40)
     except Exception as e:
         print(f"  ⚠ 翻译通道失败（不影响采集）: {e}")

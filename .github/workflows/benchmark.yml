@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Benchmark syntax check
-        run: python3 -m py_compile benchmark.py real_data_benchmark.py resolution_benchmark.py semantic_change_benchmark.py decision_funnel.py identity_resolver.py tests/test_benchmark.py tests/test_real_data_benchmark_v2.py tests/test_resolution_benchmark.py tests/test_semantic_change_benchmark.py tests/test_decision_funnel_gold.py tests/test_identity_resolver_canonical_schema.py scripts/sample_real_v2_candidates.py scripts/promote_real_v2_candidates.py
+        run: python3 -m py_compile benchmark.py real_data_benchmark.py resolution_benchmark.py semantic_change_benchmark.py decision_funnel.py core/identity_resolver.py tests/test_benchmark.py tests/test_real_data_benchmark_v2.py tests/test_resolution_benchmark.py tests/test_semantic_change_benchmark.py tests/test_decision_funnel_gold.py tests/test_identity_resolver_canonical_schema.py scripts/sample_real_v2_candidates.py scripts/promote_real_v2_candidates.py
       - name: Run core intelligence benchmark
         run: python3 benchmark.py
       - name: Run P1-4 real-data annotation benchmark

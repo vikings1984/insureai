@@ -3,7 +3,7 @@
 """event_registry.py 单测 — 覆盖自举 / resolve / alias / merge / split / migrate / validate。"""
 import unittest
 
-from event_registry import (
+from core.event_registry import (
     VERSION,
     alias,
     build,

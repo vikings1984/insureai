@@ -11,8 +11,8 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-from source_tiers import tier_for_item
-from source_registry import independent_source_groups, source_group, source_group_ids
+from core.source_tiers import tier_for_item
+from core.source_registry import independent_source_groups, source_group, source_group_ids
 
 CLAIM_SCHEMA_VERSION = 3
 

@@ -5,7 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import collect as C
+from ingest import collect as C
 
 
 class TestReasonAndScore(unittest.TestCase):

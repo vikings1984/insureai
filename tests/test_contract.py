@@ -1,6 +1,6 @@
 import unittest
 
-from contract import EXPECTED_VERSION, attach_contract, validate
+from core.contract import EXPECTED_VERSION, attach_contract, validate
 from decision import ROLE_ACTIONS, build_decisions
 
 

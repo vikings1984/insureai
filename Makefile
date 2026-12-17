@@ -10,10 +10,10 @@ help:  ## 显示帮助
 	  awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
 collect:  ## 运行采集管道，合并新资讯并写回 data.json
-	$(PY) collect.py
+	$(PY) -m ingest.collect
 
 collect-dry:  ## 仅预览将新增的条目，不写文件
-	$(PY) collect.py --dry-run
+	$(PY) -m ingest.collect --dry-run
 
 deploy:  ## 提示：推送到 GitHub 即由 Pages 自动部署（make sync 触发）
 	@echo "主站托管于 GitHub Pages，推送即自动部署：运行 make sync。"

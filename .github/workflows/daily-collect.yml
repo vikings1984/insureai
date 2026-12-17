@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Run collector
-        run: python3 collect.py
+        run: python3 -m ingest.collect
       # P0-3 Atomic Publish：collect 阶段严禁把 data.json 单独提交到生产分支。
       # 否则 analyze 一旦在测试/质量门失败，生产会出现「新 data.json + 旧 intelligence.json」
       # 的跨版本混版。原始数据改为上传为 artifact，由 analyze 下载后随整包原子发布。
@@ -189,7 +189,7 @@ jobs:
       # 用确定性 sha256(event_id)[:12] 派生 canonical_event_id，建立全局事件身份层。
       # 只聚合既有 artifact（daily_brief / review_queue），不伪造身份。fail-closed。
       - name: Build S1 canonical event registry
-        run: python3 event_registry.py
+        run: python3 -m core.event_registry
       - name: Validate S1 canonical event registry
         run: |
           python3 - <<'PY'
@@ -208,7 +208,7 @@ jobs:
       # S2 Identity Resolver（Event OS 主脊柱 S2）：把各模块局部身份统一解析到 canonical_event_id。
       # 只解析、不发明身份；候选合并 observation-only（status=proposed），不自动执行。fail-closed。
       - name: Build S2 identity resolver report
-        run: python3 identity_resolver.py
+        run: python3 -m core.identity_resolver
       - name: Validate S2 identity resolver report
         run: |
           python3 - <<'PY'
@@ -222,7 +222,7 @@ jobs:
       # S3 Acquisition Lifecycle（Event OS 主脊柱 S3）：阶段源自 Claim+Evidence，富集回 canonical_events。
       # 非 M&A 事件标记 n/a（不伪造）；无进展信号→rumor 地板。fail-closed。
       - name: Build S3 acquisition lifecycle
-        run: python3 acquisition_lifecycle.py
+        run: python3 -m ingest.acquisition_lifecycle
       - name: Validate S3 acquisition lifecycle
         run: |
           python3 - <<'PY'

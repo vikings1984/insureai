@@ -32,7 +32,7 @@ ANALYTICAL_STEPS = [
     [sys.executable, "action_triggers.py"],
     [sys.executable, "execution_readiness.py"],
     [sys.executable, "change_impact.py"],
-    [sys.executable, "contract.py"],
+    [sys.executable, "-m", "core.contract"],
     [sys.executable, "evaluation.py"],
     [sys.executable, "production_replay.py"],
     [sys.executable, "review.py"],
@@ -44,7 +44,7 @@ ANALYTICAL_STEPS = [
     [sys.executable, "daily_risk_radar.py"],
     [sys.executable, "owner_risk_view.py"],
     [sys.executable, "p2_intelligence.py"],
-    [sys.executable, "freshness.py"],
+    [sys.executable, "-m", "ingest.freshness"],
     [sys.executable, "evidence_availability.py"],
     [sys.executable, "prerender.py", "--site-url", os.environ.get("SITE_URL", "https://vikings1984.github.io/insureai")],
     [sys.executable, "scripts/inject_ui_assets.py"],
@@ -67,7 +67,7 @@ def run_step(command: list[str]) -> None:
 
 
 def smoke_collect(limit: int) -> None:
-    run_step([sys.executable, "collect.py", "--dry-run", "--limit", str(limit)])
+    run_step([sys.executable, "-m", "ingest.collect", "--dry-run", "--limit", str(limit)])
 
 
 def validate_release() -> None:

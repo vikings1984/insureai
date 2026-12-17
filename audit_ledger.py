@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib, json
 from datetime import datetime, timezone
 from pathlib import Path
-from contract import ARTIFACT_VERSIONS, SCHEMA_VERSIONS
+from core.contract import ARTIFACT_VERSIONS, SCHEMA_VERSIONS
 from core.paths import ROOT
 OUTPUT = ROOT / "audit_ledger.json"
 STAGES = (

@@ -16,7 +16,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCAN_DIRS = ("", "scripts")
+# 仓库根、运维脚本目录，以及所有含 __init__.py 的包目录。模块迁入包后必须
+# 仍被同名标准库守卫覆盖，否则「换个目录就绕过检查」。
+SCAN_DIRS = ("", "scripts") + tuple(
+    sorted(p.name for p in ROOT.iterdir() if p.is_dir() and (p / "__init__.py").is_file())
+)
 
 
 class ModuleHygieneTests(unittest.TestCase):
@@ -66,6 +70,12 @@ def _workflow_python_targets() -> list[tuple[str, str]]:
             if "py_compile" in line or re.match(r"^\s*run: python3 [\w./-]+\.py", line):
                 for token in re.findall(r"[\w][\w./-]*\.py", line):
                     targets.append((str(workflow.relative_to(ROOT)), token))
+            # `python3 -m pkg.mod` 形式同样要校验目标文件存在；只认本仓库的包
+            # （首段目录含 __init__.py），避免把 unittest / py_compile 等标准库模块当目标。
+            for dotted in re.findall(r"python3\s+-m\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)", line):
+                parts = dotted.split(".")
+                if len(parts) >= 2 and (ROOT / parts[0] / "__init__.py").is_file():
+                    targets.append((str(workflow.relative_to(ROOT)), "/".join(parts) + ".py"))
     return targets
 
 

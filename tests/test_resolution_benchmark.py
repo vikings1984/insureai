@@ -12,7 +12,7 @@ import json
 import os
 import unittest
 
-import identity_resolver as ir
+from core import identity_resolver as ir
 import resolution_benchmark as rb
 
 HERE = os.path.dirname(os.path.abspath(__file__))

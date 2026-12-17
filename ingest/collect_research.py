@@ -38,7 +38,7 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
-import collect  # 复用零依赖工具（collect.py 有 __main__ 守卫，import 安全）
+from ingest import collect  # 复用零依赖工具（collect.py 有 __main__ 守卫，import 安全）
 
 from core.paths import ROOT
 HERE = str(ROOT)

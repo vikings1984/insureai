@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import knowledge_graph
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 from kg_query import entity_recent, topic_crossover
 
 

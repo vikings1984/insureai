@@ -58,7 +58,7 @@ def canonicalize_url(url: str) -> str:
 def _resolve_source_id(item: dict) -> str:
     """source_id 用 Source Group 标识（与 §7.1 一致）；未知源退化为 dom:<eTLD+1>。"""
     try:
-        from source_registry import source_group
+        from core.source_registry import source_group
         return source_group(item)
     except Exception:
         from urllib.parse import urlparse

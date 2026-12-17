@@ -7,7 +7,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from contract import CONTEXT_FIELDS, ROLE_ACTIONS
+from core.contract import CONTEXT_FIELDS, ROLE_ACTIONS
 
 from core.paths import ROOT
 

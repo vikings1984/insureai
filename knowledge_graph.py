@@ -8,10 +8,10 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 
 try:
-    import event_registry as er
+    from core import event_registry as er
 except Exception:  # 解析层不可用时 KG 仍可构建（回退 event_id，不阻断）
     er = None
 

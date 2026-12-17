@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from production_quality_gate import run_gate
-from contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
+from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
 
 from core.paths import ROOT
 OUTPUT = ROOT / "release_manifest.json"

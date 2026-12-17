@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from claims import build_claims
-from contract import ARTIFACT_VERSIONS
+from core.contract import ARTIFACT_VERSIONS
 
 from core.paths import ROOT
 INTEL = ROOT / "intelligence.json"

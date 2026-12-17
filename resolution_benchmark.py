@@ -30,7 +30,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
-import identity_resolver as ir
+from core import identity_resolver as ir
 
 from core.paths import ROOT
 HERE = str(ROOT)

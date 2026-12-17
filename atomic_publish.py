@@ -37,9 +37,9 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from contract import SCHEMA_VERSIONS
+from core.contract import SCHEMA_VERSIONS
 from production_quality_gate import run_gate
-from run import Run, create_run, stamp_provenance
+from core.run import Run, create_run, stamp_provenance
 
 from core.paths import ROOT
 STAGING = ROOT / "staging"

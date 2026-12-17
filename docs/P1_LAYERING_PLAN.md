@@ -397,7 +397,7 @@ HERE = str(ROOT)
 |---|---|---|---|---|---|
 | **P1-0** | 拆 `core→decision`：`ROLE_ACTIONS` / `CONTEXT_FIELDS` 迁到 `contract.py`，`decision.py` 反向引用 | 2 文件 | 49 个聚焦用例通过；全量仍 1086/仅 BL-001 | 单 PR revert | **已完成** |
 | **P1-1** | 建包骨架 + `core/paths.py` + **76 个文件**锚点统一（文件不移动） | 76 文件顶部 1~3 行 | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；`validate_data.py` 通过 | 纯机械替换，可整体 revert | **已完成** |
-| **P1-2** | 移动 `core/` + `ingest/`，改本批 import + 对应 DAG/CI 命令 | 12 模块 + 60 余处引用 | `dag.py plan` 35 节点无环；`-m ingest.collect --dry-run`；全量测试 | revert PR | 待开始 |
+| **P1-2** | 移动 `core/` + `ingest/`，改本批 import + 对应 DAG/CI 命令 | 12 模块 + 68 处 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；根级 `.py` 89→77 | 12 个 `git mv` 可批量 revert | **已完成** |
 | **P1-3** | 移动 `engine/` + `decision/`（含 `deployment_*` 归位） | 36 模块 | 同上 + `python3 -m engine.intelligence` 单节点重跑 | revert PR | 待开始 |
 | **P1-4** | 移动 `governance/` + `review/` + `p2/` + `publish/`，收尾 workflow / scripts / Makefile / 文档 | 41 模块 | 全量测试 + `scripts/verify_full_pipeline.py` + `dag.py run --dry-run` | revert PR | 待开始 |
 
@@ -415,6 +415,25 @@ P1-1 建骨架时实测到一个必须先处理的冲突：**同目录下 `decis
 - `decision/` 与 `review/` **必须等到 P1-3 / P1-4 把同名模块移入的那一刻再创建**，不允许提前留空目录。
 - 该约束对 `tests/`、`scripts/` 同样成立：任何新建包名都不得与根级模块名重名。
 - 检测手段：`for p in <包名>; do [ -f "$p.py" ] && echo "冲突: $p"; done`；以及每批先跑一次 import 冒烟。
+
+### 10.2 P1-2 执行记录
+
+移动（`git mv`，保留历史）：`core/` 6 个 —— `contract`、`run`、`source_tiers`、`source_registry`、`identity_resolver`、`event_registry`；
+`ingest/` 6 个 —— `collect`、`collect_research`、`translate`、`snapshot`、`freshness`、`acquisition_lifecycle`。
+
+| 项 | 实际 |
+|---|---|
+| import 改写 | 57 个文件、68 处引用（含 `tests/` 与 `scripts/`） |
+| DAG 命令 | `contract` → `python3 -m core.contract`；`freshness` → `python3 -m ingest.freshness` |
+| 工作流 | `daily-collect`（collect / event_registry / identity_resolver / acquisition_lifecycle）、`weekly-research`、`test.yml` 与 `benchmark.yml` 的 `py_compile` 路径 |
+| 脚本与工具 | `verify_full_pipeline`（3 条）、`evaluate_balance`（`COLLECT` 路径）、CE 目录下 2 个评测脚本 + 3 个 `spec.yaml` |
+| 其他 | `Makefile` 的 `collect` / `collect-dry` |
+| 守卫增强 | `test_module_hygiene` 的 `SCAN_DIRS` 改为动态包含所有含 `__init__.py` 的包；`_workflow_python_targets` 新增 `python3 -m pkg.mod` 解析（只认本仓库包），避免改成 `-m` 后工作流引用失去校验 |
+| 验证 | 1086 用例 / 仅 BL-001；`dag.py plan` 35 无环；根级 `.py` 89 → 77；无产物被改动 |
+
+**发现（预存在行为，非本次引入）**：`ingest/collect.py` 不使用 argparse，只检查 `sys.argv` 中是否含 `--dry-run` / `--limit=N`，
+因此 `python3 -m ingest.collect --help` **不会退出，而是直接执行真实采集**。`-m` 执行与直接执行在参数语义上等价（argv 仍含相同标志），
+但排查时不要用 `--help` 做冒烟；请用 `python3 -c "import ingest.collect"` 或 `dag.py plan`。
 
 ## 11. 验收判据
 

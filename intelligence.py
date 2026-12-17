@@ -22,8 +22,8 @@ from urllib.parse import urlparse
 
 from radar import build_radar
 from intelligence_signal import extract_signals
-from source_tiers import TIER_AUTHORITY, tier_for_item
-from source_registry import independent_source_groups
+from core.source_tiers import TIER_AUTHORITY, tier_for_item
+from core.source_registry import independent_source_groups
 
 from core.paths import ROOT
 HERE = str(ROOT)
@@ -124,7 +124,7 @@ def _canonical_registry() -> dict | None:
     global _CANON_REGISTRY, _CANON_REGISTRY_LOADED
     if not _CANON_REGISTRY_LOADED:
         try:
-            import event_registry as _er
+            from core import event_registry as _er
             _CANON_REGISTRY = _er.load_registry()
         except Exception:
             _CANON_REGISTRY = None
@@ -414,7 +414,7 @@ def _resolve_canonical_event_id(event_id: str) -> str | None:
     if not event_id:
         return None
     try:
-        import event_registry as _er
+        from core import event_registry as _er
         reg = _canonical_registry()  # T1：单次构建内复用，避免每 event 一次全量读盘
         if reg:
             return _er.resolve(event_id, reg)

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
-from contract import SOURCE_TIERS
+from core.contract import SOURCE_TIERS
 
 TIER_LABELS = {tier: cfg["label"] for tier, cfg in SOURCE_TIERS.items()}
 TIER_AUTHORITY = {tier: cfg["authority"] for tier, cfg in SOURCE_TIERS.items()}
