@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 DATA = ROOT / "data.json"
 OUTPUT = ROOT / "freshness.json"
 DATE_FIELDS = ("published_at", "published", "pubDate", "date", "timestamp", "created_at", "updated_at")

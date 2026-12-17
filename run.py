@@ -23,7 +23,7 @@ from pathlib import Path
 
 from contract import SCHEMA_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 RUN_FILENAME = "run.json"
 
 # Current intelligence engine version. Surfaced in every artifact so a released

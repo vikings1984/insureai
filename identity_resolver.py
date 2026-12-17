@@ -31,7 +31,7 @@ from event_registry import (
     load_registry as _er_load_registry,
 )
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 REGISTRY = ROOT / "canonical_events.json"
 FINGERPRINT_MAP = ROOT / "resolver_fingerprint_map.json"
 REPORT = ROOT / "resolver_report.json"

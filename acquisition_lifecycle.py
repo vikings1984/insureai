@@ -23,7 +23,7 @@ from typing import Any
 
 from event_registry import load_registry, upsert, validate as _validate_registry
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 REGISTRY = ROOT / "canonical_events.json"
 CLAIMS = ROOT / "claims.json"
 REPORT = ROOT / "lifecycle_report.json"

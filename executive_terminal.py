@@ -7,7 +7,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 OUTPUT = ROOT / "executive_terminal.json"
 
 # P1-4 复核状态机的全部合法状态（用于分布展示，缺失状态补 0）

@@ -40,7 +40,8 @@ import os
 import sys
 from datetime import datetime, timezone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 DATA = os.path.join(HERE, "data.json")
 OUTPUT = os.path.join(HERE, "source_os.json")
 

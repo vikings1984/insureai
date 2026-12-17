@@ -25,7 +25,7 @@ from typing import Any
 
 from p2_intelligence import load_state
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 OUTPUT_PATH = ROOT / "p2_feedback_analytics.json"
 
 POSITIVE = {"acted_on", "important", "useful"}

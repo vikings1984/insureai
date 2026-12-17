@@ -32,7 +32,8 @@ from datetime import datetime, timezone
 
 import identity_resolver as ir
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 GOLD_PATH = os.path.join(HERE, "tests", "gold", "resolution_gold.json")
 SECOND_BRAIN = os.path.join(HERE, "second_brain.json")
 

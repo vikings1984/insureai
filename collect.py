@@ -38,7 +38,8 @@ from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree as ET
 
 # ===================== 配置 =====================
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 DATA_PATH = os.path.join(HERE, "data.json")
 INBOX_PATH = os.path.join(HERE, "inbox.json")
 TIMEOUT = 12

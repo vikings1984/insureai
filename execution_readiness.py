@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 TRIGGERS = ROOT / "action_triggers.json"
 OUTPUT = ROOT / "execution_readiness.json"
 

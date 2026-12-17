@@ -36,7 +36,7 @@ from typing import Any
 from intelligence import _event_similarity
 from p2_intelligence import _match_watchlist, load_state
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 # store（跨天持久化的 seen/alert_history）与每轮输出报告必须分文件，
 # 否则报告会覆盖 store，导致下一轮连续性丢失。
 STORE_PATH = Path(os.environ.get("INSUREAI_P2_MONITOR", ROOT / "p2_monitoring_store.json"))

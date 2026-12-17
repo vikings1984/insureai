@@ -21,7 +21,8 @@ import os
 import subprocess
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 QUALITY_DIR = os.path.join(HERE, "quality")
 INDEX_PATH = os.path.join(QUALITY_DIR, "index.json")
 LATEST_PATH = os.path.join(QUALITY_DIR, "latest.json")

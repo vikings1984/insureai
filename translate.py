@@ -28,7 +28,8 @@ import time
 import urllib.request
 import urllib.parse
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 CACHE_PATH = os.path.join(HERE, "data", "translation_cache.json")
 TIMEOUT = 8
 MAX_TEXT_LEN = 250          # 翻译前截断（摘要过长无意义且耗时）

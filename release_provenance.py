@@ -13,7 +13,7 @@ from pathlib import Path
 from deployment_trend import attribute_deployment_trend
 from contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 OUTPUT = ROOT / "release_provenance.json"
 
 

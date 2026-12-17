@@ -3,7 +3,8 @@ import json
 import os
 from temporal import build_temporal_intelligence
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 INTEL = os.path.join(HERE, 'intelligence.json')
 
 def main():

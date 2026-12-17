@@ -39,6 +39,8 @@ from __future__ import annotations
 from pathlib import Path
 from urllib.parse import urlparse
 
+from core.paths import ROOT
+
 
 def _yaml_lite_load(text: str) -> dict:
     """极简 YAML 子集解析器（零依赖，失败降级用）。
@@ -130,7 +132,7 @@ def _yaml_lite_load(text: str) -> dict:
 
 def _load_registry() -> tuple[frozenset, dict, frozenset]:
     """从 sources/registry.yaml 载入归并表（零依赖）。"""
-    path = Path(__file__).resolve().parent / "sources" / "registry.yaml"
+    path = ROOT / "sources" / "registry.yaml"
     data = _yaml_lite_load(path.read_text(encoding="utf-8"))
     multipart = frozenset(data.get("multipart_suffixes", []))
     groups: dict[str, str] = {}

@@ -7,7 +7,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from contract import ARTIFACT_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 HISTORY = ROOT / "decision_history.json"
 OUTPUT = ROOT / "decision_stability.json"
 MAX_SNAPSHOTS = 90

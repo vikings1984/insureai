@@ -13,7 +13,7 @@ from pathlib import Path
 
 from intelligence import build
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 DATA = ROOT / "data.json"
 SEED = 20260821
 MAX_ITEMS = 500

@@ -41,7 +41,7 @@ from contract import SCHEMA_VERSIONS
 from production_quality_gate import run_gate
 from run import Run, create_run, stamp_provenance
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 STAGING = ROOT / "staging"
 MANIFEST_NAME = "manifest.json"
 

@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 OUTPUT_PATH = ROOT / "second_brain.json"
 
 VERSION = "sb-v1.1"

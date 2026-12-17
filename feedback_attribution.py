@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from contract import ARTIFACT_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 OUTPUT = ROOT / "feedback_attribution.json"
 LABELS = ROOT / "review_labels.json"
 QUEUE = ROOT / "review_queue.json"

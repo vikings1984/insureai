@@ -29,8 +29,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent
-STATE_PATH = Path(__file__).resolve().parent / "p2_state.json"
+from core.paths import ROOT
+STATE_PATH = ROOT / "p2_state.json"
 
 VERSION = "import-v1.1"
 

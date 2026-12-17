@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 LABELS = ROOT / "review_labels.json"
 CORPUS = ROOT / "evaluation_cases.json"
 

@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from decision import CONTEXT_FIELDS, ROLE_ACTIONS, context_coverage
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 REQUIRED_ARTIFACTS = (
     "data.json",
     "intelligence.json",

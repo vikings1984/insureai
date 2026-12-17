@@ -11,8 +11,10 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
-OUTPUT = Path(__file__).resolve().parent / "deployment_verification.json"
-RELEASE_MANIFEST = Path(__file__).resolve().parent / "release_manifest.json"
+from core.paths import ROOT
+
+OUTPUT = ROOT / "deployment_verification.json"
+RELEASE_MANIFEST = ROOT / "release_manifest.json"
 MAX_RESPONSE_BYTES = 1_048_576
 
 

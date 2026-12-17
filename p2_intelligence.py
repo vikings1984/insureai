@@ -17,7 +17,7 @@ from typing import Any
 
 from intelligence import build as build_intelligence
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 STATE_PATH = Path(os.environ.get("INSUREAI_P2_STATE", ROOT / "p2_state.json"))
 OUTPUT_PATH = ROOT / "p2_daily_brief.json"
 BRIEF_LIMIT = 20

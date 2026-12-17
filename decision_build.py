@@ -4,7 +4,7 @@ from pathlib import Path
 from contract import EXPECTED_VERSION
 from decision import ROLE_ACTIONS, build_decisions, context_coverage
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 INTEL = ROOT / 'intelligence.json'
 PER_ROLE_LIMIT = 12
 

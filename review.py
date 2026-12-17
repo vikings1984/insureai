@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from trend_attribution import build_attribution
 from contract import ARTIFACT_VERSIONS
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 INTEL = ROOT / 'intelligence.json'
 QUEUE = ROOT / 'review_queue.json'
 COUNTERFACTUAL = ROOT / 'counterfactual.json'

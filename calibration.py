@@ -10,7 +10,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 LABELS = ROOT / "review_labels.json"
 QUEUE = ROOT / "review_queue.json"
 OUTPUT = ROOT / "calibration.json"

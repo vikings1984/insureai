@@ -37,7 +37,8 @@ import os
 import sys
 from datetime import datetime, timezone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 LEDGER = os.path.join(HERE, "decisions_ledger.json")
 # 人工登记入口（不存在则全部 outcome 为 null —— 这是"诚实"的默认状态）
 INPUT = os.path.join(HERE, "decision_outcome_input.json")

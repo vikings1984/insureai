@@ -21,7 +21,7 @@ from contract import ARTIFACT_VERSIONS
 from intelligence import _event_similarity
 from radar import TOPIC_LABELS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 INPUT = ROOT / "intelligence.json"
 OUTPUT = ROOT / "radar.json"
 

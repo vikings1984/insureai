@@ -38,7 +38,8 @@ import os
 import sys
 from datetime import datetime, timezone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 DECISION = os.path.join(HERE, "review_decision.json")
 # 输入账本：人工登记写入（capture 脚本追加 registrations），**本模块只读不覆写**
 FEEDBACK = os.path.join(HERE, "review_feedback.json")

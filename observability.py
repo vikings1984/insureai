@@ -38,7 +38,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 OUTPUT_PATH = os.path.join(HERE, "observability.json")
 
 VERSION = "1.0"

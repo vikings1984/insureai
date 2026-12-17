@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 INTEL = ROOT / "intelligence.json"
 LIFECYCLE = ROOT / "lifecycle_report.json"
 BRIEF = ROOT / "p2_daily_brief.json"

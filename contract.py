@@ -8,9 +8,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from decision import CONTEXT_FIELDS, ROLE_ACTIONS
-
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 INTEL = ROOT / "intelligence.json"
 CONTRACT_VERSION = 1
 # v8：决策卡新增 context 六要素 + decisions_by_role 八角色分组（P1-2）。
@@ -65,6 +63,20 @@ SOURCE_TIERS = {
 
 EVENT_REQUIRED = {"event_id", "title", "event_type", "entities", "topic", "published_at", "source_count", "article_count", "article_ids", "scores", "insight", "trust", "claims"}
 SCORE_KEYS = {"relevance", "impact", "novelty", "actionability", "confidence", "intelligence_score"}
+
+# 八角色行动映射与决策上下文六要素。定义在契约层，decision.py 反向引用；
+# 契约是数据的形状，决策引擎只是这些形状的生产者，不能让契约依赖业务实现。
+ROLE_ACTIONS = {
+    "executive": {"acquisition": "评估战略与资本影响", "regulatory": "检查监管暴露与经营影响", "capital": "复核资本配置与竞争格局", "market_entry": "评估市场与竞争响应"},
+    "product": {"product": "评估产品机会、条款与定价影响", "regulatory": "检查产品合规与审批路径", "market_entry": "评估竞争产品与渠道响应"},
+    "underwriting": {"claims_loss": "复核风险假设、核保规则与损失暴露", "rating": "复核风险评级与承保边界", "regulatory": "检查核保规则的监管影响"},
+    "actuarial": {"claims_loss": "复核损失趋势、赔付假设与定价影响", "rating": "复核风险分层与资本假设", "capital": "评估资本与偿付能力影响", "market_entry": "评估市场变化对假设的影响"},
+    "investment": {"capital": "评估资本流向与投资影响", "acquisition": "关注交易估值与资本结构", "rating": "复核信用风险变化", "regulatory": "检查监管约束对资产配置的影响"},
+    "technology": {"product": "评估技术能力与系统优先级", "market_entry": "评估数字渠道和技术竞争变化", "regulatory": "检查数据、AI 与系统治理影响"},
+    "claims": {"claims_loss": "复核理赔流程、损失趋势与资源配置", "product": "检查理赔条款与客户体验影响", "regulatory": "检查理赔合规要求"},
+    "distribution": {"market_entry": "评估渠道竞争与客户触达变化", "product": "评估产品渠道适配", "regulatory": "检查销售与分销合规影响"},
+}
+CONTEXT_FIELDS = ("business_impact", "affected_functions", "potential_opportunity", "potential_risk", "what_to_monitor", "recommended_next_step")
 
 def _sha(value: object) -> str:
     raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")

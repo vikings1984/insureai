@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 SCENARIO = ROOT / "scenario.json"
 AVAIL = ROOT / "evidence_availability.json"
 OUTPUT = ROOT / "scenario_evidence.json"

@@ -8,9 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from contract import ARTIFACT_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
-
-
+from core.paths import ROOT
 def _load(name: str, default):
     path = ROOT / name
     if not path.exists():

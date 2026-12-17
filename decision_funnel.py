@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 REVIEW = ROOT / "review_queue.json"
 LEDGER = ROOT / "decisions_ledger.json"
 INTEL = ROOT / "intelligence.json"

@@ -40,7 +40,8 @@ import os
 import sys
 from datetime import datetime, timezone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 GOLD = os.path.join(HERE, "benchmarks", "real_v2", "gold_real.json")
 INTEL = os.path.join(HERE, "intelligence.json")
 CANONICAL = os.path.join(HERE, "canonical_events.json")

@@ -25,7 +25,7 @@ from pathlib import Path
 from claims import build_claims
 from intelligence import build
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 CORPUS = ROOT / "benchmarks" / "real_v1" / "articles.json"
 GOLD = ROOT / "benchmarks" / "real_v1" / "gold.json"
 OUTPUT = ROOT / "real_benchmark_results.json"

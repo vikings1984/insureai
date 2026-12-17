@@ -39,7 +39,7 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 INTEL = ROOT / "intelligence.json"
 SUMMARY_PATH = ROOT / "intelligence.summary.json"
 EVENTS_PATH = ROOT / "intelligence.events.json"

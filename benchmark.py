@@ -10,7 +10,7 @@ from claims import build_claims
 from decision import build_decisions
 from intelligence import build
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 FIXTURE = ROOT / "benchmarks" / "event_claim_evidence_decision.json"
 OUTPUT = ROOT / "benchmark_results.json"
 

@@ -20,7 +20,8 @@ import json
 import os
 from datetime import datetime, timezone, timedelta
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 SNAPSHOT_DIR = os.path.join(HERE, "snapshot")
 
 PARSER_VERSION = "collect-4.2"  # parser_version：随采集器演进递增

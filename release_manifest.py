@@ -13,7 +13,7 @@ from pathlib import Path
 from production_quality_gate import run_gate
 from contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 OUTPUT = ROOT / "release_manifest.json"
 INDEX = ROOT / "index.html"
 

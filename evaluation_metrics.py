@@ -18,7 +18,9 @@ from temporal import build_temporal_intelligence
 from trend_intelligence import build_event_clusters
 from trust import assess
 
-CLAIMS_ARTIFACT = Path(__file__).resolve().parent / "claims.json"
+from core.paths import ROOT
+
+CLAIMS_ARTIFACT = ROOT / "claims.json"
 CLAIM_EVIDENCE_MATCH_RATE_GATE = 0.6
 
 

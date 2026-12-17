@@ -10,7 +10,7 @@
 | 根目录 `.py` | 89 个 | 1 个（仅 `dag.py`） |
 | Python 包 | 0 个 | 8 个（core / ingest / engine / decision / governance / review / p2 / publish） |
 | 需改 import 语句 | — | 87 处（跨包 60 / 同包 27） |
-| 需改路径锚点 | 72 处声明 | 71 处（`dag.py` 保留根，不改） |
+| 需改路径锚点 | 72 处声明 + 5 处仅行内用法 | **76 个文件**已统一到 `core.paths.ROOT`（P1-1 已落地） |
 | DAG 节点命令 | 35 条 | 32 条改 `-m`，3 条仍走 `scripts/` |
 | CI 命令改动 | — | 8 个 workflow、约 40 条命令 + 4 处内联断言字符串 |
 | 数据产物 / 前端 | JSON、HTML、JS、CSS 全在根 | **零改动** |
@@ -160,7 +160,13 @@ core  ←  ingest  ←  engine  ←  decision  ←  governance  ←  review
 现状实测：**72 个模块**在文件顶部用 `__file__` 推导仓库根。
 
 - 50 处：`ROOT = Path(__file__).resolve().parent`
-- 22 处：`HERE = os.path.dirname(os.path.abspath(__file__))`
+- 22 处：`HERE = os.path.dirname(os.path.abspath(__file__))`（含 `dag.py`）
+
+另外还有 **5 个模块**没有锚点声明、只在模块级常量/函数里直接写 `Path(__file__)...`：
+`decision.py`（`CALIBRATION`）、`deployment_verification.py`（`OUTPUT`/`RELEASE_MANIFEST`）、
+`evaluation_metrics.py`（`CLAIMS_ARTIFACT`）、`source_registry.py`（`registry.yaml` 路径）、
+`scenario.py`（函数内 root）。
+这些同样会在移入子目录后静默指错，必须一并处理。
 
 这些模块一旦移入子目录，`ROOT` 就变成包目录，**所有数据读写会静默指错位置**（读不到 `data.json`、把产物写进 `engine/`）。这是本次迁移最大的隐性风险，因此单独作为第一批前置动作。
 
@@ -178,7 +184,23 @@ ROOT = Path(__file__).resolve().parents[1]
 from core.paths import ROOT
 ```
 
+原 `HERE` 仍按字符串语义保留，避免改动 40 余处 `os.path.join(HERE, ...)` / `cwd=HERE`：
+
+```python
+from core.paths import ROOT
+HERE = str(ROOT)
+```
+
 `dag.py` 例外：它保留在根，`HERE` 本来就等于 `ROOT`，不改。
+
+### 4.2 已执行结果（P1-1）
+
+| 项 | 实际 |
+|---|---|
+| 改写文件 | **76 个**（50 个 `ROOT` 声明 + 21 个 `HERE` 声明 + 5 个仅行内用法） |
+| 行内残留替换 | 7 处 |
+| 改写后残留 `__file__` | 根级模块仅 `dag.py` 1 处（预期） |
+| 验证 | 全量 1086 用例 / 仅 BL-001 红；`dag.py plan` 35 节点无环；`scripts/validate_data.py` 通过；工作区无产物被改动 |
 
 ## 5. 逐文件迁移清单
 
@@ -371,15 +393,28 @@ from core.paths import ROOT
 
 ## 10. 分批执行计划
 
-| 批次 | 内容 | 影响面 | 验证 | 回滚 |
-|---|---|---|---|---|
-| **P1-0** | 拆 `core→decision`：常量迁到 `core/contract.py` | 2 文件 + 3 测试 import | 全量测试仍 1086/仅 BL-001 | 单 PR revert |
-| **P1-1** | 建 8 个包骨架（空 `__init__.py`）+ `core/paths.py` + **71 处锚点替换**（文件不移动） | 71 文件顶部 2~3 行 | 全量测试 + `python3 collect.py --dry-run` | 纯机械替换，可整体 revert |
-| **P1-2** | 移动 `core/` + `ingest/`，改本批 import + 对应 DAG/CI 命令 | 12 模块 + 60 余处引用 | `dag.py plan` 35 节点无环；`-m ingest.collect --dry-run`；全量测试 | revert PR |
-| **P1-3** | 移动 `engine/` + `decision/`（含 `deployment_*` 归位） | 36 模块 | 同上 + `python3 -m engine.intelligence` 单节点重跑 | revert PR |
-| **P1-4** | 移动 `governance/` + `review/` + `p2/` + `publish/`，收尾 workflow / scripts / Makefile / 文档 | 41 模块 | 全量测试 + `scripts/verify_full_pipeline.py` + `dag.py run --dry-run` | revert PR |
+| 批次 | 内容 | 影响面 | 验证 | 回滚 | 状态 |
+|---|---|---|---|---|---|
+| **P1-0** | 拆 `core→decision`：`ROLE_ACTIONS` / `CONTEXT_FIELDS` 迁到 `contract.py`，`decision.py` 反向引用 | 2 文件 | 49 个聚焦用例通过；全量仍 1086/仅 BL-001 | 单 PR revert | **已完成** |
+| **P1-1** | 建包骨架 + `core/paths.py` + **76 个文件**锚点统一（文件不移动） | 76 文件顶部 1~3 行 | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；`validate_data.py` 通过 | 纯机械替换，可整体 revert | **已完成** |
+| **P1-2** | 移动 `core/` + `ingest/`，改本批 import + 对应 DAG/CI 命令 | 12 模块 + 60 余处引用 | `dag.py plan` 35 节点无环；`-m ingest.collect --dry-run`；全量测试 | revert PR | 待开始 |
+| **P1-3** | 移动 `engine/` + `decision/`（含 `deployment_*` 归位） | 36 模块 | 同上 + `python3 -m engine.intelligence` 单节点重跑 | revert PR | 待开始 |
+| **P1-4** | 移动 `governance/` + `review/` + `p2/` + `publish/`，收尾 workflow / scripts / Makefile / 文档 | 41 模块 | 全量测试 + `scripts/verify_full_pipeline.py` + `dag.py run --dry-run` | revert PR | 待开始 |
 
 每批次结束时必须同时满足：`find . -maxdepth 1 -name "*.py"` 只剩预期文件（防止新旧副本并存，导致 import 到旧模块却"测试仍绿"）。
+
+### 10.1 执行中发现的硬约束：包目录会遮蔽同名模块
+
+P1-1 建骨架时实测到一个必须先处理的冲突：**同目录下 `decision/` 包会优先于 `decision.py` 被导入**。
+建了空的 `decision/` 后，`from decision import CONTEXT_FIELDS` 立刻变成从空 `__init__.py` 取符号，
+`atomic_publish` 链路直接 ImportError。
+
+因此：
+
+- P1-1 **只建不与现有模块同名的包**：`core/ ingest/ engine/ governance/ p2/ publish/`。
+- `decision/` 与 `review/` **必须等到 P1-3 / P1-4 把同名模块移入的那一刻再创建**，不允许提前留空目录。
+- 该约束对 `tests/`、`scripts/` 同样成立：任何新建包名都不得与根级模块名重名。
+- 检测手段：`for p in <包名>; do [ -f "$p.py" ] && echo "冲突: $p"; done`；以及每批先跑一次 import 冒烟。
 
 ## 11. 验收判据
 
@@ -408,6 +443,7 @@ python3 scripts/verify_full_pipeline.py --collect-limit 3   # 端到端冒烟（
 | 工作流内联断言字符串 | `test.yml` 的契约检查步骤红，且不是 ImportError，容易误判 | 第 7 节已列出 3 条字符串 |
 | 148 条测试 import 漏改 | 大面积 ImportError | 快速失败，易发现；建议用脚本按映射表批量替换 |
 | 包名遮蔽标准库 | 历史事故重演 | 8 个包名已核验无冲突；`test_module_hygiene` 扫描目录需同步扩展 |
+| **包目录遮蔽同名模块** | 空包抢在 `.py` 之前被导入，报 `cannot import name`（本次已实际触发） | 见 §10.1：`decision/`、`review/` 延后到模块迁入时再建；每批先跑 import 冒烟 |
 | 与每日数据漂移交织 | 测试红分不清是迁移还是数据导致 | 迁移期间只允许出现 BL-001 一条红；其余红一律视为回归 |
 
 ## 13. 待你确认的三点

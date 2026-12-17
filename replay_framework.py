@@ -38,7 +38,8 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 BASELINE_PATH = os.path.join(HERE, "replay_baseline.json")
 RESULT_PATH = os.path.join(HERE, "replay_result.json")
 

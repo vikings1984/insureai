@@ -35,7 +35,8 @@ import os
 import sys
 from datetime import datetime, timezone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 STATE_PATH = os.path.join(HERE, "review_state.json")
 
 STATE_VERSION = "1.0"

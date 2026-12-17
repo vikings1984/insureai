@@ -15,7 +15,7 @@ try:
 except Exception:  # 解析层不可用时 KG 仍可构建（回退 event_id，不阻断）
     er = None
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 INTELLIGENCE = ROOT / "intelligence.json"
 CLAIMS = ROOT / "claims.json"
 CANONICAL = ROOT / "canonical_events.json"

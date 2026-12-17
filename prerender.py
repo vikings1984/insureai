@@ -25,7 +25,8 @@ import argparse
 import datetime
 import email.utils
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 DATA = os.path.join(HERE, "data.json")
 INDEX = os.path.join(HERE, "index.html")
 DEFAULT_SITE = "https://vikings1984.github.io/insureai"

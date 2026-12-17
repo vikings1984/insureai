@@ -25,7 +25,8 @@ from intelligence_signal import extract_signals
 from source_tiers import TIER_AUTHORITY, tier_for_item
 from source_registry import independent_source_groups
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 DATA_PATH = os.path.join(HERE, "data.json")
 OUTPUT_PATH = os.path.join(HERE, "intelligence.json")
 

@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from contract import ARTIFACT_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 OUTPUT = ROOT / "change_impact.json"
 
 

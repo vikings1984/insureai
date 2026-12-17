@@ -9,7 +9,7 @@ from pathlib import Path
 from claims import build_claims
 from contract import ARTIFACT_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 INTEL = ROOT / "intelligence.json"
 DATA = ROOT / "data.json"
 OUT = ROOT / "claims.json"

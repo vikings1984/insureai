@@ -40,7 +40,8 @@ from urllib.parse import urlparse
 
 import collect  # 复用零依赖工具（collect.py 有 __main__ 守卫，import 安全）
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 RESEARCH_PATH = os.path.join(HERE, "research.json")
 TIMEOUT = 15
 

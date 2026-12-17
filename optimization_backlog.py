@@ -10,7 +10,7 @@ from contract import ARTIFACT_VERSIONS
 
 from optimization_fix_verification import verify_fix
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 TREND = ROOT / "module_health_trend.json"
 OUTPUT = ROOT / "optimization_backlog.json"
 HISTORY = ROOT / "optimization_backlog_history.json"

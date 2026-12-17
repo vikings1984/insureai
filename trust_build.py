@@ -6,7 +6,8 @@ import os
 from claims import build_claims
 from trust import summarize_event_trust
 
-HERE=os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 DATA=os.path.join(HERE,"data.json")
 INTEL=os.path.join(HERE,"intelligence.json")
 

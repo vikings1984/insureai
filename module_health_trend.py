@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from contract import ARTIFACT_VERSIONS
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 CURRENT = ROOT / "module_health.json"
 HISTORY = ROOT / "module_health_history.json"
 OUTPUT = ROOT / "module_health_trend.json"

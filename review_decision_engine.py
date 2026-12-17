@@ -32,7 +32,8 @@ import os
 import sys
 from datetime import datetime, timezone
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 QUEUE = os.path.join(HERE, "review_queue.json")
 OUTPUT = os.path.join(HERE, "review_decision.json")
 

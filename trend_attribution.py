@@ -5,8 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from contract import ARTIFACT_VERSIONS
-ROOT=Path(__file__).resolve().parent
-
+from core.paths import ROOT
 def _load(path: Path)->dict:
     if not path.exists(): return {}
     try:

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from contract import ARTIFACT_VERSIONS
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 DEFAULT_OWNER_BY_ACTION = {"evidence_refresh": ["risk_intelligence_owner"], "exposure_mapping": ["portfolio_risk_owner", "operations_owner"], "trigger_thresholds": ["governance_owner"]}
 DEFAULT_OWNER_BY_REASON = {"deployment_configuration_missing": ["platform_owner", "release_owner"], "deployment_release_mismatch": ["release_owner", "platform_owner"], "deployment_not_verified": ["release_owner", "platform_owner"]}
 

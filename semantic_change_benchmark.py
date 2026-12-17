@@ -29,7 +29,8 @@ from datetime import datetime, timezone
 
 from semantic_alert import build, current_snapshot, validate
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ROOT
+HERE = str(ROOT)
 GOLD_PATH = os.path.join(HERE, "tests", "gold", "semantic_change_gold.json")
 
 VERSION = "1.0"

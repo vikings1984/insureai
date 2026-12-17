@@ -44,7 +44,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent
+from core.paths import ROOT
 OUTPUT_PATH = ROOT / "p2_personal_memory.json"
 
 VERSION = "p2.5-v1.0"
