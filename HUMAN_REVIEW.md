@@ -50,8 +50,8 @@ CI regression gate
 然后执行：
 
 ```bash
-python3 promote_reviews.py
-python3 evaluation.py
+python3 -m review.promote_reviews
+python3 -m governance.evaluation
 ```
 
 `promote_reviews.py` 会去重，并把人工结论追加到 `evaluation_cases.json`。人工纠正结果因此成为永久回归约束，而不是一次性的评论。

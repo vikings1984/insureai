@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from engine.intelligence import _event_similarity
-from p2_intelligence import _match_watchlist, load_state
+from p2.p2_intelligence import _match_watchlist, load_state
 
 from core.paths import ROOT
 # store（跨天持久化的 seen/alert_history）与每轮输出报告必须分文件，
@@ -321,7 +321,7 @@ def main() -> None:
         events = raw.get("events", []) if isinstance(raw, dict) else raw
     else:
         from engine.intelligence import build
-        from p2_intelligence import load_news
+        from p2.p2_intelligence import load_news
         events = build({"news": load_news(args.news)}).get("events", [])
     result = run_monitoring(events)
     print(json.dumps(result, ensure_ascii=False, indent=2))

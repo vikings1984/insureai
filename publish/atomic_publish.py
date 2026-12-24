@@ -38,7 +38,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from core.contract import SCHEMA_VERSIONS
-from production_quality_gate import run_gate
+from governance.production_quality_gate import run_gate
 from core.run import Run, create_run, stamp_provenance
 
 from core.paths import ROOT

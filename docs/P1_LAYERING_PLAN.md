@@ -399,7 +399,7 @@ HERE = str(ROOT)
 | **P1-1** | 建包骨架 + `core/paths.py` + **76 个文件**锚点统一（文件不移动） | 76 文件顶部 1~3 行 | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；`validate_data.py` 通过 | 纯机械替换，可整体 revert | **已完成** |
 | **P1-2** | 移动 `core/` + `ingest/`，改本批 import + 对应 DAG/CI 命令 | 12 模块 + 68 处 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；根级 `.py` 89→77 | 12 个 `git mv` 可批量 revert | **已完成** |
 | **P1-3** | 移动 `engine/` + `decision/`（含 `deployment_*` 归位） | 36 模块 + 69 文件 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；包级图无环；根级 `.py` 77→41 | 36 个 `git mv` 可批量 revert | **已完成** |
-| **P1-4** | 移动 `governance/` + `review/` + `p2/` + `publish/`，收尾 workflow / scripts / Makefile / 文档 | 41 模块 | 全量测试 + `scripts/verify_full_pipeline.py` + `dag.py run --dry-run` | revert PR | 待开始 |
+| **P1-4** | 移动 `governance/` + `review/` + `p2/` + `publish/`，收尾 workflow / scripts / Makefile / 文档 | 40 模块 + 62 文件 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；包级图无环；根级 `.py` 41→1 | 40 个 `git mv` 可批量 revert | **已完成** |
 
 每批次结束时必须同时满足：`find . -maxdepth 1 -name "*.py"` 只剩预期文件（防止新旧副本并存，导致 import 到旧模块却"测试仍绿"）。
 
@@ -453,6 +453,45 @@ P1-1 建骨架时实测到一个必须先处理的冲突：**同目录下 `decis
 **发现的漏点（已修）**：`unittest.mock.patch("模块名.属性")` 用的是**字符串**而非 import 语句，
 11 处 `patch("deployment_verification.urllib...")` 未被 import 改写覆盖，导致 10 个用例报
 `ModuleNotFoundError`。教训：迁移模块时必须同时全仓 grep `patch("<模块名>.`，这类引用编译期发现不了。
+
+### 10.4 P1-4 执行记录
+
+移动 40 个模块：`governance/` 23、`review/` 7、`p2/` 6、`publish/` 4；`review/` 包与 `review.py` 同一步迁入。
+根目录只剩 `dag.py`。
+
+| 项 | 实际 |
+|---|---|
+| import 改写 | 62 个 .py 文件 |
+| DAG | 35 节点全部为 `-m pkg.mod`（仅 3 条 `scripts/*.py` 保持脚本形式） |
+| 工作流 | `benchmark` / `daily-collect` / `test.yml` 的裸命令、`py_compile` 路径 |
+| 脚本 | `verify_full_pipeline` 17 条、`replay_compare_gate` 的 `replay_framework.py` 路径 |
+| 文档 | `README.md`（目录表重写为 8 包 + `dag.py`）、`CLAUDE.md`（关键文件路径 + 新增「代码分层」节）、`PRODUCTION_REPLAY.md` / `HUMAN_REVIEW.md` / `EVALUATION.md` 共 4 条命令 |
+| `Makefile` | 仅 `collect` / `collect-dry` 两个 python 目标，P1-2 已改完，无需再动 |
+| 验证 | 1086 用例 / 仅 BL-001；`dag.py plan` 35 无环；包级依赖与设计一致、无环；根级 `.py` 41 → 1 |
+
+**本批最大漏点：workflow 内联 python 的 import**。前几批的改写脚本只扫 `.py` 文件，
+`daily-collect.yml` / `test.yml` 里 heredoc 中的 `from p2_import_feedback import ...`（以及
+`from contract import ...`、`from second_brain import ...` 等 15 处）全部漏改。
+`test_inline_workflow_contracts` 只执行了其中一段，所以只报了 1 个失败，
+其余 14 处会在 CI 上静默炸。**结论：迁移批次的改写脚本必须覆盖 `.yml` 内联 python，且内联契约测试要尽量覆盖所有 heredoc 步骤。**
+
+**遗留（未在本批处理，属独立文档债）**：架构类文档正文里仍有约 100 处以反引号标注的旧模块名
+（如 `intelligence.py`、`decision.py`，以及早已不存在的 `run_collect.py` 6 处）。
+这些是叙述性引用、不影响执行，但建议在文档专项里统一替换；`P1 分层` 只保证**可执行命令与路径**正确。
+
+## 10.5 P1 整体完成状态
+
+| 项 | 迁移前 | 迁移后 |
+|---|---|---|
+| 根级 `.py` | 89 | 1（`dag.py`） |
+| 包 | 0 | 8（core / ingest / engine / decision / governance / review / p2 / publish） |
+| 根级路径锚点 `Path(__file__)` | 71 处 | 0（统一 `from core.paths import ROOT`） |
+| `core → decision` 反向依赖 | 存在 | 已断开 |
+| 包级循环依赖 | — | 无 |
+| 测试 | 1086 / 1 红（BL-001） | 1086 / 1 红（BL-001，无新增） |
+| 数据产物 | 根目录 | **未动**（代码与产物解耦） |
+
+回滚方式：四个批次各自是独立的 `git mv` + import 改写集合，可按 P1-4 → P1-2 逆序单批 revert。
 
 ## 11. 验收判据
 

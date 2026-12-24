@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 
 from engine import intelligence_shards as shards
-from benchmark import news
+from governance.benchmark import news
 from engine.claims import build_claims
 from decision.decision import ROLE_ACTIONS, build_decisions
 from engine.intelligence import build

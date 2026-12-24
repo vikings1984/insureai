@@ -28,13 +28,13 @@ jobs:
           text = Path('.github/workflows/daily-collect.yml').read_text(encoding='utf-8')
           required = [
               'name: Build final analytical audit ledger',
-              'run: python3 audit_ledger.py',
+              'run: python3 -m governance.audit_ledger',
               'name: Validate final analytical audit ledger',
               'missing audit artifacts',
               'name: Build executive intelligence terminal',
               'python3 -m decision.executive_terminal',
               'name: Build P2 daily intelligence brief',
-              'run: python3 p2_intelligence.py',
+              'run: python3 -m p2.p2_intelligence',
               'name: Validate P2 daily intelligence brief',
           ]
           for marker in required:
@@ -52,17 +52,17 @@ jobs:
           print('Daily collect workflow contract valid')
           PY
       - name: Syntax check
-        run: python3 -m py_compile gold_ce_bridge.py decision/decision_gold.py resolution_benchmark.py scripts/gold_incremental.py decision/decision_outcome.py review_decision_engine.py source_os.py review_feedback.py review_threshold_calibration.py scripts/review_feedback_capture.py scripts/decision_outcome_capture.py core/contract.py evaluation.py evaluation_metrics.py production_replay.py calibration.py decision/counterfactual.py engine/scenario.py decision/scenario_evidence.py decision/scenario_matrix.py decision/action_triggers.py decision/execution_readiness.py audit_ledger.py decision/change_impact.py feedback_attribution.py module_health.py module_health_trend.py optimization_backlog.py optimization_fix_verification.py ingest/freshness.py evidence_availability.py review.py promote_reviews.py engine/intelligence.py engine/intelligence_signal.py engine/radar.py personalization.py engine/trust.py engine/trust_build.py engine/claims.py engine/claims_build.py core/source_tiers.py engine/temporal.py engine/temporal_build.py engine/trend_intelligence.py decision/decision.py decision/decision_build.py engine/kg_query.py engine/knowledge_graph.py release_manifest.py release_provenance.py production_quality_gate.py decision/deployment_verification.py decision/deployment_risk.py decision/deployment_trend.py decision/decision_stability.py decision/decision_credibility.py decision/daily_risk_radar.py decision/owner_risk_view.py decision/executive_terminal.py p2_intelligence.py p2_import_feedback.py core/run.py atomic_publish.py scripts/verify_full_pipeline.py scripts/validate_data.py scripts/inject_ui_assets.py scripts/quality_score.py
+        run: python3 -m py_compile governance/gold_ce_bridge.py decision/decision_gold.py governance/resolution_benchmark.py scripts/gold_incremental.py decision/decision_outcome.py review/review_decision_engine.py governance/source_os.py review/review_feedback.py review/review_threshold_calibration.py scripts/review_feedback_capture.py scripts/decision_outcome_capture.py core/contract.py governance/evaluation.py governance/evaluation_metrics.py governance/production_replay.py governance/calibration.py decision/counterfactual.py engine/scenario.py decision/scenario_evidence.py decision/scenario_matrix.py decision/action_triggers.py decision/execution_readiness.py governance/audit_ledger.py decision/change_impact.py review/feedback_attribution.py governance/module_health.py governance/module_health_trend.py governance/optimization_backlog.py governance/optimization_fix_verification.py ingest/freshness.py governance/evidence_availability.py review/review.py review/promote_reviews.py engine/intelligence.py engine/intelligence_signal.py engine/radar.py p2/personalization.py engine/trust.py engine/trust_build.py engine/claims.py engine/claims_build.py core/source_tiers.py engine/temporal.py engine/temporal_build.py engine/trend_intelligence.py decision/decision.py decision/decision_build.py engine/kg_query.py engine/knowledge_graph.py publish/release_manifest.py publish/release_provenance.py governance/production_quality_gate.py decision/deployment_verification.py decision/deployment_risk.py decision/deployment_trend.py decision/decision_stability.py decision/decision_credibility.py decision/daily_risk_radar.py decision/owner_risk_view.py decision/executive_terminal.py p2/p2_intelligence.py p2/p2_import_feedback.py core/run.py publish/atomic_publish.py scripts/verify_full_pipeline.py scripts/validate_data.py scripts/inject_ui_assets.py scripts/quality_score.py
       - name: JavaScript syntax check
         run: node --check behavior_learning.js && node --check intelligence-ui.js && node --check personalization-ui.js && node --check trust-ui.js && node --check claim-evidence-ui.js && node --check temporal-ui.js && node --check decision-ui.js && node --check review-ui.js && node --check action-triggers-ui.js && node --check execution-readiness-ui.js && node --check owner-risk-ui.js
       - name: Contract check
         run: python3 -m unittest tests.test_contract -v
       - name: Intelligence evaluation gate
-        run: python3 evaluation.py
+        run: python3 -m governance.evaluation
       - name: Quantitative quality metrics gate
         run: python3 -c "from evaluation_metrics import build_metrics; m=build_metrics(); assert m['macro_quality'] >= 0.95, m; assert m['production']['claim_evidence_match_rate'] >= 0.6, m; print(m)"
       - name: Production replay
-        run: python3 production_replay.py
+        run: python3 -m governance.production_replay
       - name: Calibration test
         run: python3 -m unittest tests.test_calibration -v
       - name: Counterfactual robustness test
@@ -121,7 +121,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          from p2_import_feedback import validate_feedback_row, validate_monitor_row
+          from p2.p2_import_feedback import validate_feedback_row, validate_monitor_row
           state = json.load(open('p2_state.json'))
           ids = {w.get('id') for w in state.get('watchlists', []) if w.get('id')}
           bad = []
@@ -152,4 +152,4 @@ jobs:
       # 必然落后于 data.json（2026-09-30 实测落后 652 篇文章），lineage 恒失败。
       # 移到管线跑完后，校验的是本轮刚构建的产物：门禁保持严格，不做任何削弱。
       - name: Atomic publish bundle verify (read-only)
-        run: python3 atomic_publish.py verify
+        run: python3 -m publish.atomic_publish verify

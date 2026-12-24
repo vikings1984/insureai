@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
 
-from optimization_fix_verification import verify_fix
+from governance.optimization_fix_verification import verify_fix
 
 from core.paths import ROOT
 TREND = ROOT / "module_health_trend.json"

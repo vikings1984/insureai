@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import production_replay
+from governance import production_replay
 
 
 class TestProductionReplay(unittest.TestCase):

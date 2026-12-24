@@ -15,7 +15,7 @@ import os
 import tempfile
 import unittest
 
-import observability
+from governance import observability
 
 # 加载 confirm 脚本模块
 _spec = importlib.util.spec_from_file_location(

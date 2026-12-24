@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import unittest
 
-from calibration import build_calibration
+from governance.calibration import build_calibration
 from decision.decision import build_decisions
 
 

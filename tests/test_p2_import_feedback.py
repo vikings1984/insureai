@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from p2_import_feedback import (
+from p2.p2_import_feedback import (
     ALLOWED_LABELS,
     ALLOWED_STATUS,
     VERSION,
@@ -54,7 +54,7 @@ def _mon(watchlist_id="ai", event_id="e1", status="active", updated_at=None):
 
 class TestSchemaAlignment(unittest.TestCase):
     def test_allowed_sets_match_p2_intelligence(self):
-        from p2_intelligence import record_feedback, register_monitor
+        from p2.p2_intelligence import record_feedback, register_monitor
         # 从 record_feedback 的 allowed 集合与 register_monitor 的 status 集合对齐
         self.assertEqual(ALLOWED_LABELS, {"useful", "important", "noise",
                                           "irrelevant", "incorrect", "acted_on"})

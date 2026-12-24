@@ -13,7 +13,7 @@ import os
 import tempfile
 import unittest
 
-import semantic_change_benchmark as scb
+from governance import semantic_change_benchmark as scb
 
 
 def _write_gold(scenarios) -> str:

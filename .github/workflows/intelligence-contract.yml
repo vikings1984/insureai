@@ -40,7 +40,7 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-          from contract import ARTIFACT_VERSIONS
+          from core.contract import ARTIFACT_VERSIONS
           allowed = {'single_source', 'cross_checked', 'conflicted', 'unverified'}
           data = json.loads(Path('claims.json').read_text(encoding='utf-8'))
           assert data.get('version') == ARTIFACT_VERSIONS['claims.json'], data.get('version')

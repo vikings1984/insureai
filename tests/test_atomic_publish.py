@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import atomic_publish
+from publish import atomic_publish
 from core.run import Run
 
 ROOT = Path(__file__).resolve().parent

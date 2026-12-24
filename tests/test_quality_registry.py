@@ -16,7 +16,7 @@ import shutil
 import tempfile
 import unittest
 
-import quality_registry
+from governance import quality_registry
 
 
 def _results(macro=1.0, safety=True, false_merge=0.0, false_split=0.0,

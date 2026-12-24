@@ -102,7 +102,7 @@ def evaluate_human_gold() -> dict:
     - `derived` 指标与 `human` 指标**并列输出**，不混为一谈。
     """
     try:
-        import gold_ce_bridge as gb
+        from governance import gold_ce_bridge as gb
     except Exception:
         return {"available": False, "note": "gold_ce_bridge 不可用"}
     br = gb.bridge()

@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from decision.deployment_verification import verify_deployment
-from release_manifest import build_release_marker, inject_release_marker
+from publish.release_manifest import build_release_marker, inject_release_marker
 
 
 class _Response:
@@ -38,7 +38,7 @@ class TestReleaseIdentity(unittest.TestCase):
 
     def test_marker_injection_is_idempotent(self):
         with tempfile.TemporaryDirectory() as td:
-            import release_manifest
+            from publish import release_manifest
             original = release_manifest.INDEX
             index = Path(td) / "index.html"
             index.write_text("<html><head></head><body>InsureAI</body></html>", encoding="utf-8")

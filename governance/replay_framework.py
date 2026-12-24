@@ -98,7 +98,7 @@ def flatten(result: dict) -> dict:
 
 def execute_replay() -> dict:
     """执行一次真实重放（复用 production_replay，不重复实现）。"""
-    import production_replay
+    from governance import production_replay
     return production_replay.run_replay()
 
 

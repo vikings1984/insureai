@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from evaluation import run_evaluation, summary
+from governance.evaluation import run_evaluation, summary
 
 
 class TestEvaluation(unittest.TestCase):

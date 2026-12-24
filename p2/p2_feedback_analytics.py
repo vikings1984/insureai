@@ -23,7 +23,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from p2_intelligence import load_state
+from p2.p2_intelligence import load_state
 
 from core.paths import ROOT
 OUTPUT_PATH = ROOT / "p2_feedback_analytics.json"

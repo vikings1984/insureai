@@ -71,12 +71,12 @@ jobs:
       - name: Run tests
         run: python3 -m unittest discover tests/ -v
       - name: Build truthful release manifest
-        run: python3 release_manifest.py
+        run: python3 -m publish.release_manifest
       - name: Validate release manifest
         run: |
           python3 - <<'PY'
           import json
-          from contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
+          from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
           m=json.load(open('release_manifest.json'))
           assert m.get('version') == SCHEMA_VERSIONS['release_manifest'] and m.get('release_channel') == RELEASE_CHANNEL
           assert m.get('quality_status') == 'passed' and m.get('deployment_status') == 'pending' and m.get('deployment_verified') is False
@@ -84,7 +84,7 @@ jobs:
           print('Release manifest valid: quality=passed deployment=pending')
           PY
       - name: Prerender SEO (site = GitHub Pages)
-        run: python3 prerender.py --site-url "$SITE_URL"
+        run: python3 -m publish.prerender --site-url "$SITE_URL"
       - name: Inject feature UI assets
         run: python3 scripts/inject_ui_assets.py
       - name: 采集质量自动评分 (ce-optimize)
@@ -94,7 +94,7 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: python3 -m decision.executive_terminal
       - name: Build P2 daily intelligence brief
-        run: python3 p2_intelligence.py
+        run: python3 -m p2.p2_intelligence
       - name: Validate P2 daily intelligence brief
         run: |
           python3 - <<'PY'
@@ -110,7 +110,7 @@ jobs:
           print(f'P2 daily brief valid: events={brief["event_count"]} brief={len(brief["brief"])} hits={brief.get("watchlist_hits")}')
           PY
       - name: Build P2.1 continuous monitoring
-        run: python3 p2_monitoring.py --news data.json
+        run: python3 -m p2.p2_monitoring --news data.json
       - name: Validate P2.1 continuous monitoring
         run: |
           python3 - <<'PY'
@@ -124,7 +124,7 @@ jobs:
           print(f"P2.1 monitoring valid: tracked={mon['tracked_event_count']} changes={mon['change_count']} alerts={mon['alert_count']}")
           PY
       - name: Build P2.2 decision feedback analytics
-        run: python3 p2_feedback_analytics.py
+        run: python3 -m p2.p2_feedback_analytics
       - name: Validate P2.2 decision feedback analytics
         run: |
           python3 - <<'PY'
@@ -139,13 +139,13 @@ jobs:
           print(f"P2.2 feedback analytics valid: total={m['total']} distinct_events={m['distinct_events']} hit_rate={m['hit_rate']} action_rate={m['action_rate']} repeat_exposure={m['repeat_exposure_rate']}")
           PY
       - name: Build P2.5 personal memory
-        run: python3 p2_personal_memory.py
+        run: python3 -m p2.p2_personal_memory
       # 校验的重点不是数值大小，而是**纪律**：样本不足时不得输出结论、不得伪造时间线、
       # 推不出的维度必须写进 gaps。这三条一旦被绕过，个人记忆层就会开始编造用户偏好。
       - name: Validate P2.5 personal memory
         run: |
           python3 - <<'PY'
-          from p2_personal_memory import MIN_SAMPLE_FOR_CONCLUSION, VERSION, validate
+          from p2.p2_personal_memory import MIN_SAMPLE_FOR_CONCLUSION, VERSION, validate
           import json
           doc=json.load(open('p2_personal_memory.json'))
           validate(doc)  # fail-closed：内部结构不对即抛错
@@ -175,7 +175,7 @@ jobs:
       - name: Validate P2.6 second brain
         run: |
           python3 - <<'PY'
-          from second_brain import VERSION, validate, ROLE_FROZEN
+          from engine.second_brain import VERSION, validate, ROLE_FROZEN
           import json
           doc=json.load(open('second_brain.json'))
           # fail-closed：roles 不完整 / open_questions 为空 / 时间线无解释的空即抛错
@@ -194,7 +194,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          from event_registry import validate, resolve, VERSION
+          from core.event_registry import validate, resolve, VERSION
           reg=json.load(open('canonical_events.json'))
           validate(reg)  # fail-closed：id 不自洽 / 悬空引用 / 源未覆盖即抛错
           assert reg.get('version') == VERSION, reg.get('version')
@@ -213,7 +213,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          from identity_resolver import validate, VERSION
+          from core.identity_resolver import validate, VERSION
           rep=json.load(open('resolver_report.json'))
           validate(rep)  # fail-closed：计数不自洽 / 候选被标记为已执行即抛错
           assert rep.get('version') == VERSION, rep.get('version')
@@ -227,7 +227,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          from acquisition_lifecycle import validate, VERSION
+          from ingest.acquisition_lifecycle import validate, VERSION
           rep=json.load(open('lifecycle_report.json'))
           validate(rep)  # fail-closed：非法 stage / 计数不自洽即抛错
           assert rep.get('version') == VERSION, rep.get('version')
@@ -241,7 +241,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          from semantic_alert import validate, VERSION, MAX_ALERTS
+          from engine.semantic_alert import validate, VERSION, MAX_ALERTS
           doc=json.load(open('p2_alerts.json'))
           validate(doc)  # fail-closed：>8 条 / 类型非法 / basis 非法即抛错
           assert doc.get('version') == VERSION, doc.get('version')
@@ -258,7 +258,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          from decision_funnel import validate, VERSION, MIN_SAMPLE
+          from decision.decision_funnel import validate, VERSION, MIN_SAMPLE
           doc=json.load(open('decisions_pending.json'))
           validate(doc)  # fail-closed：计数不自洽 / 分桶非法 / 缺 canonical_event_id 即抛错
           assert doc.get('version') == VERSION, doc.get('version')
@@ -271,12 +271,12 @@ jobs:
       # 只基于真实累积历史（p2_stage_history.json 每日追加，同日覆盖）；首跑仅播种、不伪造跃迁；
       # next_stage 为生命周期顺序事实、非预测。fail-closed。
       - name: Build S6 replay / projection
-        run: python3 replay_projection.py
+        run: python3 -m governance.replay_projection
       - name: Validate S6 replay / projection
         run: |
           python3 - <<'PY'
           import json, collections
-          from replay_projection import validate, VERSION
+          from governance.replay_projection import validate, VERSION
           doc=json.load(open('event_replays.json'))
           validate(doc)  # fail-closed：非法阶段 / 空链 / 缺 canonical_event_id 即抛错
           assert doc.get('version') == VERSION, doc.get('version')
@@ -295,28 +295,28 @@ jobs:
       - name: Build decision outcome feedback (P0-1 Human OS)
         run: python3 -m decision.decision_outcome
       - name: Build review decision engine (P0-2 Human OS)
-        run: python3 review_decision_engine.py
+        run: python3 -m review.review_decision_engine
       - name: Build source OS (P1-1 区分未测量/不健康)
-        run: python3 source_os.py
+        run: python3 -m governance.source_os
       # 第八阶段 Decision Learning OS：反馈采集通道 + 阈值校准（只出报告，不放开自动化）
       - name: Build review feedback accuracy (P0-1 Human OS)
-        run: python3 review_feedback.py
+        run: python3 -m review.review_feedback
       - name: Build gold-CE bridge (P0-3a 人工 gold 解耦)
-        run: python3 gold_ce_bridge.py
+        run: python3 -m governance.gold_ce_bridge
       - name: Build decision gold (B 一次人力两产出)
         run: python3 -m decision.decision_gold
       - name: Build review threshold calibration (P0-4 只出报告)
-        run: python3 review_threshold_calibration.py
+        run: python3 -m review.review_threshold_calibration
       # P1-8 Observability：把 quality / pipeline / run / sources / modules / review / ce_linkage /
       # source_degrade 八个域收敛为一张健康快照 observability.json。只读聚合，不阻断流水线。
       # P0-6（第六阶段）：必须排在 Event OS 主脊柱（S1 registry → S2 resolver → S4 alert → S5 funnel）
       # **之后**——此前它排在 S1 之前，读到的是上一轮的 canonical_events / decisions_pending，
       # 导致 ce_linkage 报出陈旧 CE 池（2620）而实际池为 2622、review 联动率假性0.98。
-      # 需要卡门时可改用 `python3 observability.py --fail-on-critical`。
+      # 需要卡门时可改用 `python3 -m governance.observability --fail-on-critical`。
       - name: Build observability snapshot (P1-8, after Event OS chain)
-        run: python3 observability.py
+        run: python3 -m governance.observability
       - name: Build final analytical audit ledger
-        run: python3 audit_ledger.py
+        run: python3 -m governance.audit_ledger
       - name: Validate final analytical audit ledger
         run: |
           python3 - <<'PY'
@@ -331,13 +331,13 @@ jobs:
           print(f'Final audit ledger valid: stages={len(ledger["stages"])}')
           PY
       - name: Restamp final release manifest after final audit
-        run: python3 release_manifest.py
+        run: python3 -m publish.release_manifest
       - name: Validate final release manifest
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
-          from contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
+          from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
           m=json.load(open('release_manifest.json'))
           audit=json.load(open('audit_ledger.json'))
           deployment=m.get('deployment_status')
@@ -350,12 +350,12 @@ jobs:
           print('Final release manifest restamped after final audit')
           PY
       - name: Build final release provenance
-        run: python3 release_provenance.py
+        run: python3 -m publish.release_provenance
       - name: Validate final release provenance
         run: |
           python3 - <<'PY'
           import json
-          from contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
+          from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
           p=json.load(open('release_provenance.json'))
           m=json.load(open('release_manifest.json'))
           assert p.get('version') == SCHEMA_VERSIONS['release_provenance'] and p.get('schema_version') == SCHEMA_VERSIONS['release_provenance_schema']
@@ -375,7 +375,7 @@ jobs:
       # 再一次性提交整包（含 data.json + 全部派生产物 + manifest.json + run.json），
       # 保证原始数据与派生情报永远一致发布，杜绝跨版本混版。
       - name: Atomic publish release bundle
-        run: python3 atomic_publish.py release
+        run: python3 -m publish.atomic_publish release
       - name: Commit atomic release bundle
         run: |
           git config user.name "insureai-bot"; git config user.email "bot@insureai.local"

@@ -13,7 +13,7 @@ import os
 import unittest
 
 from core import identity_resolver as ir
-import resolution_benchmark as rb
+from governance import resolution_benchmark as rb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)

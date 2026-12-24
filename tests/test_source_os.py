@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import unittest
 
-import source_os
+from governance import source_os
 
 
 def _full(avail=1.0, fresh=1.0, quality=1.0, cover=1.0, count=3, dup=0.0, parse=1.0):

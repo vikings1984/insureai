@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from evaluation_metrics import build_metrics, production_claim_metrics
+from governance.evaluation_metrics import build_metrics, production_claim_metrics
 
 
 class TestEvaluationMetrics(unittest.TestCase):

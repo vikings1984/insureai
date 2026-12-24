@@ -19,22 +19,22 @@ jobs:
         with:
           python-version: '3.11'
       - name: Benchmark syntax check
-        run: python3 -m py_compile benchmark.py real_data_benchmark.py resolution_benchmark.py semantic_change_benchmark.py decision/decision_funnel.py core/identity_resolver.py tests/test_benchmark.py tests/test_real_data_benchmark_v2.py tests/test_resolution_benchmark.py tests/test_semantic_change_benchmark.py tests/test_decision_funnel_gold.py tests/test_identity_resolver_canonical_schema.py scripts/sample_real_v2_candidates.py scripts/promote_real_v2_candidates.py
+        run: python3 -m py_compile governance/benchmark.py governance/real_data_benchmark.py governance/resolution_benchmark.py governance/semantic_change_benchmark.py decision/decision_funnel.py core/identity_resolver.py tests/test_benchmark.py tests/test_real_data_benchmark_v2.py tests/test_resolution_benchmark.py tests/test_semantic_change_benchmark.py tests/test_decision_funnel_gold.py tests/test_identity_resolver_canonical_schema.py scripts/sample_real_v2_candidates.py scripts/promote_real_v2_candidates.py
       - name: Run core intelligence benchmark
-        run: python3 benchmark.py
+        run: python3 -m governance.benchmark
       - name: Run P1-4 real-data annotation benchmark
-        run: python3 real_data_benchmark.py
+        run: python3 -m governance.real_data_benchmark
       - name: Run P1-4.1 real-data annotation benchmark (v2.0 difficult samples)
-        run: python3 real_data_benchmark.py --articles benchmarks/real_v2/articles.json --gold benchmarks/real_v2/gold.json --out real_benchmark_v2_results.json
+        run: python3 -m governance.real_data_benchmark --articles benchmarks/real_v2/articles.json --gold benchmarks/real_v2/gold.json --out real_benchmark_v2_results.json
       # ===== 第六阶段 P0-4：三个业务精度 benchmark 正式进入 CI =====
       # 此前这些 benchmark 只在本地/推送时运行，CI 不执行（评审「未收口」项）。
       # 纪律：seed gold 阶段**只报告、不阻断**（不进 safety 硬门），待 gold_status=human_confirmed 后再议。
       - name: Run P0-1 canonical resolution accuracy benchmark
         if: always()
-        run: python3 resolution_benchmark.py
+        run: python3 -m governance.resolution_benchmark
       - name: Run P0-2 semantic change precision benchmark
         if: always()
-        run: python3 semantic_change_benchmark.py
+        run: python3 -m governance.semantic_change_benchmark
       - name: Publish stage-6 precision benchmark summary
         if: always()
         run: |
@@ -49,7 +49,7 @@ jobs:
         if: always()
         run: |
           if [ -f benchmarks/real_v2/gold_real.json ]; then
-            python3 real_data_benchmark.py --articles benchmarks/real_v2/articles_real.json --gold benchmarks/real_v2/gold_real.json --out real_benchmark_v2_real_results.json
+            python3 -m governance.real_data_benchmark --articles benchmarks/real_v2/articles_real.json --gold benchmarks/real_v2/gold_real.json --out real_benchmark_v2_real_results.json
             python3 -c "import json; r=json.load(open('real_benchmark_v2_real_results.json', encoding='utf-8')); print('real_expanded_macro_quality=' + str(r.get('macro_quality'))); print('real_expanded_false_merge_rate=' + str(r.get('event',{}).get('false_merge_rate'))); print('real_expanded_false_split_rate=' + str(r.get('event',{}).get('false_split_rate'))); print('real_expanded_single_source_false_cross_check_rate=' + str(r.get('claim_evidence',{}).get('single_source_false_cross_check_rate')))"
           else
             echo "no human-promoted real set yet (run: python3 scripts/promote_real_v2_candidates.py apply)"

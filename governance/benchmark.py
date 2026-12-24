@@ -212,7 +212,7 @@ def main() -> None:
     # （quality/<commit>.json + quality/index.json + quality/latest.json）。
     # 归档失败绝不影响 benchmark 本身的通过/失败判定，故全程 try/except。
     try:
-        import quality_registry
+        from governance import quality_registry
         recorded = quality_registry.record(result)
         print(f"[quality] recorded commit {recorded} -> quality/{recorded}.json", file=sys.stderr)
     except Exception as e:

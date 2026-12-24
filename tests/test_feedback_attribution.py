@@ -1,6 +1,6 @@
 import unittest
 
-from feedback_attribution import attribute_case, build_attribution
+from review.feedback_attribution import attribute_case, build_attribution
 
 
 class FeedbackAttributionTests(unittest.TestCase):

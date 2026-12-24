@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unittest
 
-from replay_projection import (
+from governance.replay_projection import (
     VERSION,
     append_history,
     build,

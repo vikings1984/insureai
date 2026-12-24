@@ -10,7 +10,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from production_quality_gate import run_gate
+from governance.production_quality_gate import run_gate
 from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
 
 from core.paths import ROOT

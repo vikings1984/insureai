@@ -68,7 +68,7 @@ def _read(path: str):
 
 def _tier_of(item: dict) -> str:
     """与 observability 同一套分档口径（保持一致，避免两处判定漂移）。"""
-    from observability import (COMPRESS_DECISION_REASONS, COMPRESS_MATERIAL_REASONS,
+    from governance.observability import (COMPRESS_DECISION_REASONS, COMPRESS_MATERIAL_REASONS,
                                COMPRESS_RELEVANT_PRIORITY, _f)
     reasons = {r.get("type") for r in (item.get("reasons") or []) if isinstance(r, dict)}
     if reasons & COMPRESS_DECISION_REASONS:
