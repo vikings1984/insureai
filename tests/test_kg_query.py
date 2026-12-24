@@ -7,7 +7,7 @@ latest_event_at，保证查询可复现。
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from kg_query import entity_recent, neighbors_of, topic_crossover
+from engine.kg_query import entity_recent, neighbors_of, topic_crossover
 
 NOW = datetime(2026, 8, 27, 12, 0, tzinfo=timezone.utc)
 ISO = "%Y-%m-%dT%H:%M:%SZ"

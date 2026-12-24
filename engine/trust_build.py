@@ -3,8 +3,8 @@
 """Attach trust and claim-level evidence to intelligence.json."""
 import json
 import os
-from claims import build_claims
-from trust import summarize_event_trust
+from engine.claims import build_claims
+from engine.trust import summarize_event_trust
 
 from core.paths import ROOT
 HERE = str(ROOT)

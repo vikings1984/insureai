@@ -1,7 +1,7 @@
 import unittest
 
 from core.contract import EXPECTED_VERSION, attach_contract, validate
-from decision import ROLE_ACTIONS, build_decisions
+from decision.decision import ROLE_ACTIONS, build_decisions
 
 
 def event():

@@ -6,7 +6,7 @@ on:
     paths:
       - 'intelligence.json'
       - 'claims.json'
-      - 'knowledge_graph.py'
+      - 'engine/knowledge_graph.py'
       - 'knowledge_graph.schema.json'
       - 'scripts/build_kg_viz.py'
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Build knowledge graph
-        run: python3 knowledge_graph.py
+        run: python3 -m engine.knowledge_graph
       - name: Validate graph JSON and schema shape
         run: |
           python3 - <<'PY'

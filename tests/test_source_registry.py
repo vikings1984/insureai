@@ -7,7 +7,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import claims
+from engine import claims
 from core import source_registry
 from core.source_registry import (
     independent_source_groups,

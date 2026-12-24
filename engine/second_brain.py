@@ -25,7 +25,7 @@ Multi-agent Intelligence。本模块是第三棒：个人记忆是「这个人�
 
 用法
 ----
-    python3 second_brain.py [--out second_brain.json] [--validate-only]
+    python3 -m engine.second_brain [--out second_brain.json] [--validate-only]
 """
 from __future__ import annotations
 

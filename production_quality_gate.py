@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlparse
 
-from decision import CONTEXT_FIELDS, ROLE_ACTIONS, context_coverage
+from decision.decision import CONTEXT_FIELDS, ROLE_ACTIONS, context_coverage
 
 from core.paths import ROOT
 REQUIRED_ARTIFACTS = (

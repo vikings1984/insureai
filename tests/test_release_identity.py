@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from deployment_verification import verify_deployment
+from decision.deployment_verification import verify_deployment
 from release_manifest import build_release_marker, inject_release_marker
 
 
@@ -54,7 +54,7 @@ class TestReleaseIdentity(unittest.TestCase):
 
     def test_deployment_marker_mismatch_is_not_verified(self):
         body = b'<html><head><meta name="insureai-release-marker" content="insureai-old"></head>InsureAI</html>'
-        with patch("deployment_verification.urllib.request.urlopen", return_value=_Response(body)):
+        with patch("decision.deployment_verification.urllib.request.urlopen", return_value=_Response(body)):
             result = verify_deployment(site_url="https://example.test", expected_marker="insureai-current")
         self.assertFalse(result["verified"])
         self.assertEqual(result["error"], "http_or_marker_check_failed")

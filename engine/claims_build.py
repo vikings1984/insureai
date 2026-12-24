@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from claims import build_claims
+from engine.claims import build_claims
 from core.contract import ARTIFACT_VERSIONS
 
 from core.paths import ROOT

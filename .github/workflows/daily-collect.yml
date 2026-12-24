@@ -92,7 +92,7 @@ jobs:
       - name: Build executive intelligence terminal
         env:
           GITHUB_SHA: ${{ github.sha }}
-        run: python3 executive_terminal.py
+        run: python3 -m decision.executive_terminal
       - name: Build P2 daily intelligence brief
         run: python3 p2_intelligence.py
       - name: Validate P2 daily intelligence brief
@@ -171,7 +171,7 @@ jobs:
       # P2.6 Role-based Second Brain：把个人记忆按角色切片 + 补实体跨事件时间线。
       # 纪律与 P2.5 一致：只聚合既有 artifact；角色视图是过滤非推断；推不出的写 open_questions。
       - name: Build P2.6 second brain
-        run: python3 second_brain.py
+        run: python3 -m engine.second_brain
       - name: Validate P2.6 second brain
         run: |
           python3 - <<'PY'
@@ -236,7 +236,7 @@ jobs:
       # S4 Semantic Alert（Event OS 主脊柱 S4）：把每日底层变化收敛为 ≤8 条语义告警。
       # 两层（Internal Diff → Semantic Alert）；delta 不伪造、首跑仅种子；fail-closed。
       - name: Build S4 semantic alerts
-        run: python3 semantic_alert.py
+        run: python3 -m engine.semantic_alert
       - name: Validate S4 semantic alerts
         run: |
           python3 - <<'PY'
@@ -253,7 +253,7 @@ jobs:
       # S5 Decision Funnel（Event OS 主脊柱 S5）：把 review_queue 待决策洪流收敛为漏斗。
       # 承接 E2 决策账本（已决只来自真实决策记录）；待决分桶为可观测代理；样本<30 不结论；fail-closed。
       - name: Build S5 decision funnel
-        run: python3 decision_funnel.py
+        run: python3 -m decision.decision_funnel
       - name: Validate S5 decision funnel
         run: |
           python3 - <<'PY'
@@ -293,7 +293,7 @@ jobs:
       # ===== 第七阶段：Human OS（决策回流 + 复核收敛 +信源 OS）=====
       # 三者均为只读聚合，不改业务状态、不自动处置；排在 S5 之后以读取当轮产物。
       - name: Build decision outcome feedback (P0-1 Human OS)
-        run: python3 decision_outcome.py
+        run: python3 -m decision.decision_outcome
       - name: Build review decision engine (P0-2 Human OS)
         run: python3 review_decision_engine.py
       - name: Build source OS (P1-1 区分未测量/不健康)
@@ -304,7 +304,7 @@ jobs:
       - name: Build gold-CE bridge (P0-3a 人工 gold 解耦)
         run: python3 gold_ce_bridge.py
       - name: Build decision gold (B 一次人力两产出)
-        run: python3 decision_gold.py
+        run: python3 -m decision.decision_gold
       - name: Build review threshold calibration (P0-4 只出报告)
         run: python3 review_threshold_calibration.py
       # P1-8 Observability：把 quality / pipeline / run / sources / modules / review / ce_linkage /

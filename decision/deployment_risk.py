@@ -2,7 +2,7 @@
 """Convert deployment verification into an advisory risk signal."""
 from __future__ import annotations
 from datetime import datetime, timezone
-from deployment_trend import attribute_deployment_trend
+from decision.deployment_trend import attribute_deployment_trend
 
 def build_deployment_risk(deployment: dict | None, history: list[dict] | None = None) -> dict:
     deployment = deployment or {}

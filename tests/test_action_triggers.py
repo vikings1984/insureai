@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-from action_triggers import build_triggers
+from decision.action_triggers import build_triggers
 
 
 class TestActionTriggers(unittest.TestCase):

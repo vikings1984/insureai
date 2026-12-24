@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from decision import ROLE_ACTIONS
+from decision.decision import ROLE_ACTIONS
 from production_quality_gate import REQUIRED_ARTIFACTS, run_gate
 
 

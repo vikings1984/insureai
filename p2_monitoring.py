@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from intelligence import _event_similarity
+from engine.intelligence import _event_similarity
 from p2_intelligence import _match_watchlist, load_state
 
 from core.paths import ROOT
@@ -320,7 +320,7 @@ def main() -> None:
         raw = json.loads(Path(args.events).read_text(encoding="utf-8"))
         events = raw.get("events", []) if isinstance(raw, dict) else raw
     else:
-        from intelligence import build
+        from engine.intelligence import build
         from p2_intelligence import load_news
         events = build({"news": load_news(args.news)}).get("events", [])
     result = run_monitoring(events)

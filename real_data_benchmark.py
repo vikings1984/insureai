@@ -22,8 +22,8 @@ import argparse
 import json
 from pathlib import Path
 
-from claims import build_claims
-from intelligence import build
+from engine.claims import build_claims
+from engine.intelligence import build
 
 from core.paths import ROOT
 CORPUS = ROOT / "benchmarks" / "real_v1" / "articles.json"

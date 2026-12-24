@@ -11,7 +11,7 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from intelligence import build
+from engine.intelligence import build
 
 from core.paths import ROOT
 DATA = ROOT / "data.json"

@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import second_brain as SB
+from engine import second_brain as SB
 
 
 def _pm(watchlists, memory_entries=None, gaps=None, affinity=None):

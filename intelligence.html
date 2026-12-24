@@ -87,7 +87,7 @@
       render();
       showEvent(indexOfEvent(state.data.events || [], eventIdFromQuery()));
     }catch(err){
-      document.getElementById('events').innerHTML='<div class="empty">暂无情报数据。请先运行 intelligence.py 生成情报产物。</div>';
+      document.getElementById('events').innerHTML='<div class="empty">暂无情报数据。请先运行 python3 -m engine.intelligence 生成情报产物。</div>';
       document.getElementById('trends').innerHTML='<div class="empty">暂无趋势数据</div>';
       document.getElementById('entities').innerHTML='<div class="empty">暂无主体数据</div>';
     }

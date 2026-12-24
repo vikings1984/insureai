@@ -10,7 +10,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from deployment_trend import attribute_deployment_trend
+from decision.deployment_trend import attribute_deployment_trend
 from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
 
 from core.paths import ROOT

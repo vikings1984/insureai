@@ -45,10 +45,10 @@ class ModuleHygieneTests(unittest.TestCase):
         )
 
     def test_intelligence_signal_is_importable_by_name(self):
-        spec = importlib.util.find_spec("intelligence_signal")
-        self.assertIsNotNone(spec, "intelligence_signal must be importable")
+        spec = importlib.util.find_spec("engine.intelligence_signal")
+        self.assertIsNotNone(spec, "engine.intelligence_signal must be importable")
         assert spec is not None
-        self.assertEqual(Path(spec.origin).resolve(), (ROOT / "intelligence_signal.py").resolve())
+        self.assertEqual(Path(spec.origin).resolve(), (ROOT / "engine" / "intelligence_signal.py").resolve())
 
     def test_stdlib_signal_is_not_masked(self):
         """The stdlib `signal` module must resolve to the stdlib, not to us."""
@@ -56,7 +56,7 @@ class ModuleHygieneTests(unittest.TestCase):
         self.assertIsNotNone(spec)
         assert spec is not None and spec.origin is not None
         self.assertNotIn("insureai", spec.origin)
-        self.assertNotEqual(Path(spec.origin).resolve(), (ROOT / "intelligence_signal.py").resolve())
+        self.assertNotEqual(Path(spec.origin).resolve(), (ROOT / "engine" / "intelligence_signal.py").resolve())
 
 
 def _workflow_python_targets() -> list[tuple[str, str]]:

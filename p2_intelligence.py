@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from intelligence import build as build_intelligence
+from engine.intelligence import build as build_intelligence
 
 from core.paths import ROOT
 STATE_PATH = Path(os.environ.get("INSUREAI_P2_STATE", ROOT / "p2_state.json"))

@@ -6,7 +6,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
-from deployment_risk import build_deployment_risk
+from decision.deployment_risk import build_deployment_risk
 from core.paths import ROOT
 def _load(name: str, default):
     path = ROOT / name

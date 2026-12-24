@@ -4,7 +4,7 @@
 from __future__ import annotations
 import json
 from pathlib import Path
-from decision import build_decisions
+from decision.decision import build_decisions
 from core.paths import ROOT
 INTEL = ROOT / 'intelligence.json'
 OUTPUT = ROOT / 'counterfactual.json'

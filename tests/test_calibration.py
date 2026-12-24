@@ -2,7 +2,7 @@
 import unittest
 
 from calibration import build_calibration
-from decision import build_decisions
+from decision.decision import build_decisions
 
 
 class TestCalibration(unittest.TestCase):

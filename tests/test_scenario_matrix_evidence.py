@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-from scenario_matrix import build_matrix
+from decision.scenario_matrix import build_matrix
 
 
 class TestScenarioMatrixEvidence(unittest.TestCase):

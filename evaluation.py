@@ -9,10 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
-from claims import build_claims
-from decision import build_decisions
-from intelligence import build
-from temporal import build_temporal_intelligence
+from engine.claims import build_claims
+from decision.decision import build_decisions
+from engine.intelligence import build
+from engine.temporal import build_temporal_intelligence
 
 
 @dataclass(frozen=True)

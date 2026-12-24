@@ -1,5 +1,5 @@
 import unittest
-from daily_risk_radar import build_radar
+from decision.daily_risk_radar import build_radar
 
 class DailyRiskRadarTests(unittest.TestCase):
     def test_ranks_urgent_impact(self):

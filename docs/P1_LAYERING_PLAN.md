@@ -398,7 +398,7 @@ HERE = str(ROOT)
 | **P1-0** | 拆 `core→decision`：`ROLE_ACTIONS` / `CONTEXT_FIELDS` 迁到 `contract.py`，`decision.py` 反向引用 | 2 文件 | 49 个聚焦用例通过；全量仍 1086/仅 BL-001 | 单 PR revert | **已完成** |
 | **P1-1** | 建包骨架 + `core/paths.py` + **76 个文件**锚点统一（文件不移动） | 76 文件顶部 1~3 行 | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；`validate_data.py` 通过 | 纯机械替换，可整体 revert | **已完成** |
 | **P1-2** | 移动 `core/` + `ingest/`，改本批 import + 对应 DAG/CI 命令 | 12 模块 + 68 处 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；根级 `.py` 89→77 | 12 个 `git mv` 可批量 revert | **已完成** |
-| **P1-3** | 移动 `engine/` + `decision/`（含 `deployment_*` 归位） | 36 模块 | 同上 + `python3 -m engine.intelligence` 单节点重跑 | revert PR | 待开始 |
+| **P1-3** | 移动 `engine/` + `decision/`（含 `deployment_*` 归位） | 36 模块 + 69 文件 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；包级图无环；根级 `.py` 77→41 | 36 个 `git mv` 可批量 revert | **已完成** |
 | **P1-4** | 移动 `governance/` + `review/` + `p2/` + `publish/`，收尾 workflow / scripts / Makefile / 文档 | 41 模块 | 全量测试 + `scripts/verify_full_pipeline.py` + `dag.py run --dry-run` | revert PR | 待开始 |
 
 每批次结束时必须同时满足：`find . -maxdepth 1 -name "*.py"` 只剩预期文件（防止新旧副本并存，导致 import 到旧模块却"测试仍绿"）。
@@ -435,6 +435,25 @@ P1-1 建骨架时实测到一个必须先处理的冲突：**同目录下 `decis
 因此 `python3 -m ingest.collect --help` **不会退出，而是直接执行真实采集**。`-m` 执行与直接执行在参数语义上等价（argv 仍含相同标志），
 但排查时不要用 `--help` 做冒烟；请用 `python3 -c "import ingest.collect"` 或 `dag.py plan`。
 
+### 10.3 P1-3 执行记录
+
+移动：`engine/` 16 个、`decision/` 20 个（`deployment_risk` / `deployment_trend` / `deployment_verification` 按确认归入 `decision/`）。
+`decision/` 包在本批与 `decision.py` 迁移同一动作中创建，未出现空包窗口。
+
+| 项 | 实际 |
+|---|---|
+| import 改写 | 69 个文件 |
+| DAG 命令 | 32 条节点命令改为 `-m pkg.mod`（含 `shards_check` 的 `--check` 参数保留） |
+| 工作流 | `daily-collect` / `benchmark` / `intelligence-contract` / `knowledge-graph` / `deploy-*` / `deployment-verification` / `test.yml`（含 `py_compile` 路径与内联契约断言字符串） |
+| 路径触发 | `knowledge-graph.yml` 的 `paths:` 由 `knowledge_graph.py` 改为 `engine/knowledge_graph.py`（漏改会导致该工作流永不触发） |
+| 脚本 | `verify_full_pipeline` 32 条、`build_worker_dist` 的 `intelligence_shards.py` 路径 |
+| 前端提示 | `intelligence.html` / `executive_terminal.html` 的空状态提示改为 `python3 -m engine.intelligence` / `decision.executive_terminal` |
+| 验证 | 1086 用例 / 仅 BL-001；`dag.py plan` 35 无环；包级依赖 `decision→core 25`、`engine→core 23`、`ingest→core 8`、`root→core/engine/decision`，**无反向边、无环**；根级 `.py` 77 → 41 |
+
+**发现的漏点（已修）**：`unittest.mock.patch("模块名.属性")` 用的是**字符串**而非 import 语句，
+11 处 `patch("deployment_verification.urllib...")` 未被 import 改写覆盖，导致 10 个用例报
+`ModuleNotFoundError`。教训：迁移模块时必须同时全仓 grep `patch("<模块名>.`，这类引用编译期发现不了。
+
 ## 11. 验收判据
 
 ```bash
@@ -463,10 +482,12 @@ python3 scripts/verify_full_pipeline.py --collect-limit 3   # 端到端冒烟（
 | 148 条测试 import 漏改 | 大面积 ImportError | 快速失败，易发现；建议用脚本按映射表批量替换 |
 | 包名遮蔽标准库 | 历史事故重演 | 8 个包名已核验无冲突；`test_module_hygiene` 扫描目录需同步扩展 |
 | **包目录遮蔽同名模块** | 空包抢在 `.py` 之前被导入，报 `cannot import name`（本次已实际触发） | 见 §10.1：`decision/`、`review/` 延后到模块迁入时再建；每批先跑 import 冒烟 |
+| **`mock.patch("模块名.属性")` 字符串引用** | 编译期发现不了，只在跑测试时炸（本次 P1-3 触发 10 个用例） | 每批迁移后 grep `patch("<模块名>.` 与 `find_spec("<模块名>")` |
+| **workflow `paths:` 过滤** | 改名后工作流静默不再触发（无报错） | 每批检查各 yml 的 `paths:` 是否含被移动的文件名 |
 | 与每日数据漂移交织 | 测试红分不清是迁移还是数据导致 | 迁移期间只允许出现 BL-001 一条红；其余红一律视为回归 |
 
-## 13. 待你确认的三点
+## 13. 已确认的三点（2026-12-24 定稿）
 
-1. **`deployment_*` 归入 `decision/`** 是否认可？备选是留 `governance/` 并让 `daily_risk_radar` 改读产物（属逻辑改动）。
-2. **`p2` 包名**保留原名（`p2_intelligence` 等文件名自带前缀，包名可省）还是改为 `brief` / `product`。
-3. **`stock` 类工具模块**（`robust_matrix.py`、`promote_reviews.py` 等薄脚本）是否也要进包，还是留根/进 `scripts/`。本清单按"全部进包"处理。
+1. **`deployment_*` 归入 `decision/`** —— 已确认，P1-3 已执行。备选方案（留 `governance/` 并让 `daily_risk_radar` 读产物）不采用。
+2. **`p2` 包名**保留原名 —— 已确认，不改 `brief` / `product`。
+3. **薄工具模块**（`robust_matrix.py`、`promote_reviews.py` 等）**全部进包** —— 已确认，无根级残留。

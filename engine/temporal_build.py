@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import json
 import os
-from temporal import build_temporal_intelligence
+from engine.temporal import build_temporal_intelligence
 
 from core.paths import ROOT
 HERE = str(ROOT)

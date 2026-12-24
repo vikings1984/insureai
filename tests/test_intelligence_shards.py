@@ -16,12 +16,12 @@ import copy
 import unittest
 from pathlib import Path
 
-import intelligence_shards as shards
+from engine import intelligence_shards as shards
 from benchmark import news
-from claims import build_claims
-from decision import ROLE_ACTIONS, build_decisions
-from intelligence import build
-from trust import summarize_event_trust
+from engine.claims import build_claims
+from decision.decision import ROLE_ACTIONS, build_decisions
+from engine.intelligence import build
+from engine.trust import summarize_event_trust
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -201,7 +201,7 @@ class ShardRepoWiringTests(unittest.TestCase):
 
     def test_deploy_workflow_generates_shards(self):
         text = (ROOT / ".github" / "workflows" / "deploy-cloudflare.yml").read_text(encoding="utf-8")
-        self.assertIn("intelligence_shards.py", text)
+        self.assertIn("engine.intelligence_shards", text)
 
     def test_data_store_falls_back_without_shards(self):
         """分片缺失时必须回退全量，而不是白屏。"""

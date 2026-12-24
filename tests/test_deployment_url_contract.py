@@ -38,13 +38,13 @@ class TestDeploymentUrlContract(unittest.TestCase):
         text = (ROOT / ".github" / "workflows" / "deploy-cloudflare.yml").read_text(encoding="utf-8")
         self.assertIn("DEPLOYMENT_URL", text)
         self.assertIn("Verify live deployment", text)
-        self.assertIn("deployment_verification.py", text)
+        self.assertIn("decision.deployment_verification", text)
         self.assertIn("deployment_state_transition.py", text)
         self.assertIn("attach_deployment_verification", text)
         self.assertIn("contents: write", text)
 
     def test_probe_main_reads_deployment_url(self):
-        text = (ROOT / "deployment_verification.py").read_text(encoding="utf-8")
+        text = (ROOT / "decision" / "deployment_verification.py").read_text(encoding="utf-8")
         self.assertIn('os.environ.get("DEPLOYMENT_URL", "")', text)
         self.assertNotIn('os.environ.get("SITE_URL", "")', text)
 

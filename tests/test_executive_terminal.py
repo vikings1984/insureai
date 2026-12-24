@@ -19,8 +19,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import executive_terminal
-import executive_terminal as et
+from decision import executive_terminal
+from decision import executive_terminal as et
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "executive_terminal.html"

@@ -18,8 +18,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from core.contract import ARTIFACT_VERSIONS
-from intelligence import _event_similarity
-from radar import TOPIC_LABELS
+from engine.intelligence import _event_similarity
+from engine.radar import TOPIC_LABELS
 
 from core.paths import ROOT
 INPUT = ROOT / "intelligence.json"

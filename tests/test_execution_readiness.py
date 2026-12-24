@@ -1,5 +1,5 @@
 import unittest
-from execution_readiness import build_readiness
+from decision.execution_readiness import build_readiness
 
 class ExecutionReadinessTests(unittest.TestCase):
     def test_human_review_gate(self):

@@ -6,9 +6,9 @@ import json
 import sys
 from pathlib import Path
 
-from claims import build_claims
-from decision import build_decisions
-from intelligence import build
+from engine.claims import build_claims
+from decision.decision import build_decisions
+from engine.intelligence import build
 
 from core.paths import ROOT
 FIXTURE = ROOT / "benchmarks" / "event_claim_evidence_decision.json"

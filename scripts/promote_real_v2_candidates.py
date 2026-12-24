@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = ROOT.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-import intelligence  # noqa: E402
+from engine import intelligence  # noqa: E402
 from real_data_benchmark import _rows, run_benchmark  # noqa: E402
 
 REAL_V2 = PROJECT_ROOT / "benchmarks" / "real_v2"

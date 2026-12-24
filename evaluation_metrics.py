@@ -10,13 +10,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from claims import build_claims
-from decision import build_decisions, context_coverage
-from intelligence import build
-from radar import build_topic_trends
-from temporal import build_temporal_intelligence
-from trend_intelligence import build_event_clusters
-from trust import assess
+from engine.claims import build_claims
+from decision.decision import build_decisions, context_coverage
+from engine.intelligence import build
+from engine.radar import build_topic_trends
+from engine.temporal import build_temporal_intelligence
+from engine.trend_intelligence import build_event_clusters
+from engine.trust import assess
 
 from core.paths import ROOT
 

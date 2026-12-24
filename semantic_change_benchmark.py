@@ -27,7 +27,7 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from semantic_alert import build, current_snapshot, validate
+from engine.semantic_alert import build, current_snapshot, validate
 
 from core.paths import ROOT
 HERE = str(ROOT)
