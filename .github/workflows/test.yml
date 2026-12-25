@@ -60,7 +60,7 @@ jobs:
       - name: Intelligence evaluation gate
         run: python3 -m governance.evaluation
       - name: Quantitative quality metrics gate
-        run: python3 -c "from evaluation_metrics import build_metrics; m=build_metrics(); assert m['macro_quality'] >= 0.95, m; assert m['production']['claim_evidence_match_rate'] >= 0.6, m; print(m)"
+        run: python3 -c "from governance.evaluation_metrics import build_metrics; m=build_metrics(); assert m['macro_quality'] >= 0.95, m; assert m['production']['claim_evidence_match_rate'] >= 0.6, m; print(m)"
       - name: Production replay
         run: python3 -m governance.production_replay
       - name: Calibration test

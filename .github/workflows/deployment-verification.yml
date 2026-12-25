@@ -72,7 +72,7 @@ jobs:
         if: always() && steps.transition.outputs.state_changed == 'true'
         run: |
           if [ -f deployment_verification.json ] && [ -f release_provenance.json ]; then
-            python3 -c "from release_provenance import attach_deployment_verification; attach_deployment_verification(); print('Release provenance updated')"
+            python3 -c "from publish.release_provenance import attach_deployment_verification; attach_deployment_verification(); print('Release provenance updated')"
           else
             echo "Provenance bridge skipped: optional artifact missing"
           fi
