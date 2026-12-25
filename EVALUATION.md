@@ -14,7 +14,7 @@
 ## 运行
 
 ```bash
-python3 evaluation.py
+python3 -m governance.evaluation
 python3 -m unittest tests/test_evaluation.py -v
 ```
 
