@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import decision_funnel
+from decision import decision_funnel
 
 
 def _write_gold(obj) -> Path:

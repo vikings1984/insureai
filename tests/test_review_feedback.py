@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import unittest
 
-import review_feedback as rfb
-import review_threshold_calibration as cal
+from review import review_feedback as rfb
+from review import review_threshold_calibration as cal
 
 
 def _decision(items_by_tier: dict[str, list[str]]) -> dict:

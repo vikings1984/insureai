@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import unittest
 
-import decision_gold as dg
+from decision import decision_gold as dg
 
 
 def _ledger(n=3):

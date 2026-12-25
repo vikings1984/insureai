@@ -12,7 +12,7 @@ Fixture 严格按真实引擎事件结构构造：
 import json
 import unittest
 
-from p2_monitoring import (
+from p2.p2_monitoring import (
     build_today_map,
     resolve_canonical,
     detect_changes,

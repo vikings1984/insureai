@@ -36,7 +36,7 @@ jobs:
 
       # 与 deploy-cloudflare.yml 一致：部署时由 intelligence.json 重新生成分片。
       - name: Build intelligence shards (P0-1)
-        run: python3 intelligence_shards.py
+        run: python3 -m engine.intelligence_shards
 
       # 与 Workers 部署保持标记一致（insureai-release-marker 等）。
       - name: Inject feature UI assets + release marker

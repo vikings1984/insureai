@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import audit_ledger
+from governance import audit_ledger
 
 
 class AuditLedgerTests(unittest.TestCase):

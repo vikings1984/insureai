@@ -1,6 +1,6 @@
 import unittest
 
-from decision import build_decisions
+from decision.decision import build_decisions
 
 
 class DecisionReviewBoundaryTests(unittest.TestCase):

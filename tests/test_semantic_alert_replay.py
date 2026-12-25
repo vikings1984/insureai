@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import unittest
 
-from semantic_alert import build, current_snapshot, validate
+from engine.semantic_alert import build, current_snapshot, validate
 
 EID = "evt_A"
 CEID = "cev_A"

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-from deployment_risk import build_deployment_risk
+from decision.deployment_risk import build_deployment_risk
 
 
 class TestDeploymentRisk(unittest.TestCase):

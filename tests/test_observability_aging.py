@@ -8,7 +8,7 @@ from __future__ import annotations
 import unittest
 from datetime import datetime, timedelta, timezone
 
-import observability
+from governance import observability
 
 
 NOW = datetime(2026, 10, 7, 12, 0, 0, tzinfo=timezone.utc)

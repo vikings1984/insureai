@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from contract import ARTIFACT_VERSIONS, validate  # noqa: E402
+from core.contract import ARTIFACT_VERSIONS, validate  # noqa: E402
 
 
 def load(name: str):

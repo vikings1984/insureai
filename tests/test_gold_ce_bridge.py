@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import unittest
 
-import gold_ce_bridge as gb
+from governance import gold_ce_bridge as gb
 
 
 class TestArticleToCeMapping(unittest.TestCase):
@@ -109,7 +109,7 @@ class TestBridge(unittest.TestCase):
 
 class TestHumanGoldEvaluation(unittest.TestCase):
     def test_human_gold_present_and_safe(self):
-        import resolution_benchmark as rb
+        from governance import resolution_benchmark as rb
         out = rb.run_benchmark()
         h = out["human_gold"]
         self.assertTrue(h["available"], "人工 gold 维度应可用")
@@ -121,7 +121,7 @@ class TestHumanGoldEvaluation(unittest.TestCase):
 
     def test_derived_and_human_are_separate(self):
         """derived 与 human 指标必须并存且各自独立（不再自证）。"""
-        import resolution_benchmark as rb
+        from governance import resolution_benchmark as rb
         out = rb.run_benchmark()
         self.assertIn("metrics", out)          # derived
         self.assertIn("human_gold", out)       # human

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 import unittest
 
-from calibration import build_calibration
-from decision import build_decisions
+from governance.calibration import build_calibration
+from decision.decision import build_decisions
 
 
 class TestCalibration(unittest.TestCase):

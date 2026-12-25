@@ -10,12 +10,12 @@ import re
 import unittest
 from pathlib import Path
 
-from benchmark import news
-from claims import build_claims
-from decision import ROLE_ACTIONS, build_decisions
-from intelligence import build
-from review import build_review_queue
-from trust import summarize_event_trust
+from governance.benchmark import news
+from engine.claims import build_claims
+from decision.decision import ROLE_ACTIONS, build_decisions
+from engine.intelligence import build
+from review.review import build_review_queue
+from engine.trust import summarize_event_trust
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "intelligence.html"

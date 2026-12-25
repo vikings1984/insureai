@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import unittest
 
-from scenario import build_scenarios
+from engine.scenario import build_scenarios
 
 
 class TestScenarioIntelligence(unittest.TestCase):

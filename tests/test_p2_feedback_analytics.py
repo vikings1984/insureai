@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import p2_feedback_analytics as fa
+from p2 import p2_feedback_analytics as fa
 
 
 def fb(event_id, label, **over):

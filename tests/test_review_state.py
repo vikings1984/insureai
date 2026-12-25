@@ -15,7 +15,7 @@ import shutil
 import tempfile
 import unittest
 
-import review_state
+from review import review_state
 
 
 class _TmpState(unittest.TestCase):

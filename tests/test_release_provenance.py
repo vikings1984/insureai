@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from release_provenance import attach_deployment_verification, build_provenance
+from publish.release_provenance import attach_deployment_verification, build_provenance
 
 
 class TestReleaseProvenance(unittest.TestCase):

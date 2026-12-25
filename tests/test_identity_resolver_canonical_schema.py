@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import unittest
 
-import identity_resolver as ir
+from core import identity_resolver as ir
 
 
 def _reg():

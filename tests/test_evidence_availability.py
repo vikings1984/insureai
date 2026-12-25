@@ -1,5 +1,5 @@
 import unittest
-from evidence_availability import build_availability
+from governance.evidence_availability import build_availability
 
 
 class EvidenceAvailabilityTests(unittest.TestCase):

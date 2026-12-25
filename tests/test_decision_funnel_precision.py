@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import unittest
 
-from decision_funnel import (
+from decision.decision_funnel import (
     DECISION_RELEVANT_EVENT_TYPES,
     build,
 )

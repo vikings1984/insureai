@@ -12,8 +12,8 @@ import re
 import unittest
 from pathlib import Path
 
-import p2_import_feedback
-import p2_intelligence
+from p2 import p2_import_feedback
+from p2 import p2_intelligence
 
 ROOT = Path(__file__).resolve().parents[1]
 _PAIR = re.compile(r"\[\s*'([a-z_]+)'\s*,\s*'[^']*'\s*\]")

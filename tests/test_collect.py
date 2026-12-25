@@ -18,7 +18,7 @@ import unittest
 # 确保能导入 collect
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from collect import (
+from ingest.collect import (
     is_insurance_relevant,
     STRONG_INSURANCE_TERMS,
     RESEARCH_TOPICS,

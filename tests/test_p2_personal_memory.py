@@ -14,7 +14,7 @@ import json
 import unittest
 from pathlib import Path
 
-from p2_personal_memory import (
+from p2.p2_personal_memory import (
     MIN_SAMPLE_FOR_CONCLUSION,
     VERSION,
     backlog_profile,

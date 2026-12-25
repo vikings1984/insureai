@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-import trust as T
+from engine import trust as T
 
 class TestTrust(unittest.TestCase):
     def test_single_source_is_not_high_confidence(self):

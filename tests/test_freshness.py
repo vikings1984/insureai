@@ -1,6 +1,6 @@
 import unittest
 from datetime import datetime, timezone, timedelta
-from freshness import build_freshness
+from ingest.freshness import build_freshness
 
 
 class FreshnessTests(unittest.TestCase):

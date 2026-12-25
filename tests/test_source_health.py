@@ -10,7 +10,7 @@
 import unittest
 from datetime import datetime, timedelta
 
-import collect
+from ingest import collect
 
 
 class TestIngestStats(unittest.TestCase):

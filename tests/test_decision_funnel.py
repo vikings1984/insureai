@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unittest
 
-from decision_funnel import (
+from decision.decision_funnel import (
     ROLE_FROZEN,
     ROLE_LABEL,
     TIER_RANK,
@@ -299,24 +299,24 @@ class TestRoleClassification(unittest.TestCase):
     """§9.5 分角色计数：冻结四类（AI/并购/监管/健康险）+ other。"""
 
     def test_role_ai(self):
-        from decision_funnel import _role_of
+        from decision.decision_funnel import _role_of
         self.assertEqual(_role_of({"domain": "other", "event_type": "ai", "topic": "ai_intelligent"}), "ai")
 
     def test_role_ma(self):
-        from decision_funnel import _role_of
+        from decision.decision_funnel import _role_of
         self.assertEqual(_role_of({"domain": "acquisition", "event_type": "acquisition"}), "ma")
         self.assertEqual(_role_of({"domain": "other", "title": "某股权收购案", "key_entity": ""}), "ma")
 
     def test_role_regulatory(self):
-        from decision_funnel import _role_of
+        from decision.decision_funnel import _role_of
         self.assertEqual(_role_of({"domain": "regulatory", "event_type": "regulatory"}), "regulatory")
 
     def test_role_health(self):
-        from decision_funnel import _role_of
+        from decision.decision_funnel import _role_of
         self.assertEqual(_role_of({"domain": "other", "title": "惠民保产品上线", "topic": "product_innovation"}), "health")
 
     def test_role_other(self):
-        from decision_funnel import _role_of
+        from decision.decision_funnel import _role_of
         self.assertEqual(_role_of({"domain": "other", "event_type": "market_entry", "title": "x"}), "other")
 
 

@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, ".")
 
-from intelligence import build
+from engine.intelligence import build
 
 
 def _art(i, title_zh, title, tags, pub):

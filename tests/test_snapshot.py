@@ -8,8 +8,8 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import snapshot
-from snapshot import (
+from ingest import snapshot
+from ingest.snapshot import (
     build_snapshot,
     canonicalize_url,
     find_snapshot,
@@ -86,7 +86,7 @@ class TestEvidenceThreadsSnapshotId(unittest.TestCase):
     """Evidence / Claim 须透传 source_snapshot_id，形成回溯链。"""
 
     def test_claims_evidence_carries_snapshot_id(self):
-        import claims
+        from engine import claims
         items = [{
             "id": "1", "title": "Munich Re to acquire At-Bay for $575 million",
             "summary": "Munich Re agreed to buy At-Bay", "source_name": "Reuters",
@@ -100,7 +100,7 @@ class TestEvidenceThreadsSnapshotId(unittest.TestCase):
         self.assertEqual(ev["source_snapshot_id"], "snap_20260821_aaaaaaaa")
 
     def test_intelligence_evidence_carries_snapshot_id(self):
-        import intelligence
+        from engine import intelligence
         items = [{
             "id": "1", "title": "Reuters: Munich Re buys At-Bay",
             "summary": "Munich Re agreed to buy At-Bay", "source_name": "Reuters",

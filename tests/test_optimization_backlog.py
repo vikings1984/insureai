@@ -1,5 +1,5 @@
 import unittest
-from optimization_backlog import build_backlog
+from governance.optimization_backlog import build_backlog
 
 class OptimizationBacklogTests(unittest.TestCase):
     def test_worsening_module_generates_deduped_item(self):

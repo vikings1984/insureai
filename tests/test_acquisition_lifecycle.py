@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import unittest
 
-import event_registry as er
-import acquisition_lifecycle as lc
+from core import event_registry as er
+from ingest import acquisition_lifecycle as lc
 
 
 def _claims(text: str, claim_type: str = "acquisition_intent", tier: int = 3) -> list[dict]:

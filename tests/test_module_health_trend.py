@@ -1,5 +1,5 @@
 import unittest
-from module_health_trend import build_trend, append_snapshot
+from governance.module_health_trend import build_trend, append_snapshot
 
 
 class ModuleHealthTrendTests(unittest.TestCase):

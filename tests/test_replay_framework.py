@@ -19,7 +19,7 @@ import shutil
 import tempfile
 import unittest
 
-import replay_framework
+from governance import replay_framework
 
 
 def _result(status="ok", stability=1.0, coverage=0.95, dup_events=0, dup_articles=0,

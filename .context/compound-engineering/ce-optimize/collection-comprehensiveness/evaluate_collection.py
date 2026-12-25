@@ -11,7 +11,7 @@ DATA_FILE = PROJECT_ROOT / "data.json"
 def run_collection():
     """运行采集脚本（可选；默认只读评估现有 data.json）"""
     result = subprocess.run(
-        [sys.executable, "collect.py"],
+        [sys.executable, "-m", "ingest.collect"],
         capture_output=True, text=True, timeout=180,
         cwd=str(PROJECT_ROOT)
     )

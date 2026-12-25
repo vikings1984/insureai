@@ -34,7 +34,7 @@ jobs:
           import json
           import os
           from pathlib import Path
-          from contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
+          from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
           path = Path('release_provenance.json')
           event = os.environ['EVENT_NAME']
           if not path.exists():

@@ -34,7 +34,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import decision_outcome as do  # noqa: E402
+from decision import decision_outcome as do  # noqa: E402
 
 LEDGER = os.path.join(ROOT, "decisions_ledger.json")
 
