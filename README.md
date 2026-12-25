@@ -131,8 +131,8 @@ Decision
 | --- | --- |
 | `dag.py` | 唯一的根级脚本：35 节点流水线编排（`plan` / `run`） |
 | `core/` | 版本与契约、路径锚点、实体/事件身份、信源注册 |
-| `ingest/` | 采集、研究采集、翻译、快照、新鲜度（`collect.py` 等） |
-| `engine/` | Signal / Event / Evidence / Claim / 知识图谱引擎（`intelligence.py`、`intelligence_signal.py` 等） |
+| `ingest/` | 采集、研究采集、翻译、快照、新鲜度（`ingest/collect.py` 等） |
+| `engine/` | Signal / Event / Evidence / Claim / 知识图谱引擎（`engine/intelligence.py`、`engine/intelligence_signal.py` 等） |
 | `decision/` | 角色化、advisory-only 决策支持与情景/触发器/部署风险信号 |
 | `governance/` | 质量门、评估指标、基准、模块健康、审计台账、可观测性 |
 | `review/` | 人工复核状态机与反馈归因 |

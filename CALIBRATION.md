@@ -15,8 +15,8 @@
 
 - `review_queue.json`：记录系统原始预测。
 - `review_labels.json`：维护者显式提交的人工复核标签。
-- `calibration.py`：生成 `calibration.json`。
-- `decision.py`：在最终决策输出前应用受控上限。
+- `governance/calibration.py`：生成 `calibration.json`。
+- `decision/decision.py`：在最终决策输出前应用受控上限。
 
 ## 回滚
 

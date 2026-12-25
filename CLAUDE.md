@@ -4,7 +4,7 @@
 > 立项诊断快照见 `OPTIMIZATION_PROPOSAL.md`（建议已全部落地，勿作待办）；上游旧版文件见 `archive/main/`。
 
 ## 项目身份
-保险行业动态资讯聚合平台：纯静态 SPA（`index.html` + `css/` + `js/`） + 零依赖 Python 采集管道（`collect.py`）。
+保险行业动态资讯聚合平台：纯静态 SPA（`index.html` + `css/` + `js/`） + 零依赖 Python 采集管道（`ingest/collect.py`）。
 本质目标：让保险从业者以最低成本持续获取高价值行业资讯。
 
 ## 仓库与分支模型（硬约定）
@@ -24,7 +24,7 @@
 - `.github/workflows/daily-collect.yml`：每 6 小时自动运行（UTC 00/06/12/18 = 北京时间 08/14/20/02）+ `workflow_dispatch` 手动触发。
 - 并发控制：`concurrency.group=daily-collect`，`cancel-in-progress=false`。
 - 流程：checkout(insureai) → Run collector → **Data validation** → **Run tests** → Prerender SEO → 采集质量自动评分(ce-optimize) → Commit data+SEO+质量评分 → Push → **Notify on failure**（失败时自动创建 Issue）。
-- 另 `.github/workflows/weekly-research.yml`：每周一北京时间 08:00（UTC 周一 00:00）自动运行 + `workflow_dispatch`；跑 `collect_research.py` 更新 `research.json`（深度研究页半自动闭环，详见下）。
+- 另 `.github/workflows/weekly-research.yml`：每周一北京时间 08:00（UTC 周一 00:00）自动运行 + `workflow_dispatch`；跑 `ingest/collect_research.py` 更新 `research.json`（深度研究页半自动闭环，详见下）。
 
 ## 推送规则（红线）
 - 本机 `~/.gitconfig` 走 `gh-proxy.com` 代理，直连 `github.com:443` 被墙；公开代理匿名 push 被拒。
@@ -91,8 +91,14 @@
 - **部署验证分两条职责，别混为一谈**：
   - **发布门禁** = `deploy-cloudflare.yml`，内联在 `wrangler deploy` 之后，与发布天然对齐，要求 marker **严格一致**。
   - **存活兜底** = `deployment-verification.yml`，每 6 小时独立跑，**刻意与发布链解耦**（不能加 `workflow_run`，否则部署没跑时兜底也跟着不跑）。它容忍"站点仍在旧但曾发布过的 marker 上"（记 `stale`、`exit 0`），只有不可达/内容类型异常/未知 marker 才失败。
-  - 历史坑：兜底曾用 HEAD marker 强一致判定，遇 `release_manifest.py` 重新盖章的传播窗口就误报失败（近半数红灯），站点其实一直 200。已由 `status=stale` + `DEPLOYMENT_TOLERATE_STALE` 修复。判读 CI 时记住：`stale` 是传播延迟，不是宕机。
+  - 历史坑：兜底曾用 HEAD marker 强一致判定，遇 `publish/release_manifest.py` 重新盖章的传播窗口就误报失败（近半数红灯），站点其实一直 200。已由 `status=stale` + `DEPLOYMENT_TOLERATE_STALE` 修复。判读 CI 时记住：`stale` 是传播延迟，不是宕机。
 - **改模块名必须搜 `.github`**：ripgrep / Grep 工具默认跳过隐藏目录。重命名 `signal.py` 时漏改 `intelligence-contract.yml` 的 `py_compile`，推送后该 workflow 直接失败。已由 `tests/test_module_hygiene.py::WorkflowReferenceTests` 兜底（校验 workflow 引用的每个 `.py` 都真实存在）。
+- **移动/重命名模块时，改 import 远远不够**。P1 分层实测踩到的四类漏点，缺一个就静默出错：
+  1. **workflow 内联 Python 的 import**：`daily-collect.yml` / `test.yml` 的 heredoc 里有 15 处 `from xxx import ...`，不是普通 `run:` 命令，正则扫 `.py` 会全漏。
+  2. **`unittest.mock.patch("模块名.属性")`**：字符串形式，编译期不报错，只在跑测试时 `ModuleNotFoundError`。
+  3. **workflow 的 `paths:` 触发过滤**：改名后工作流静默不再触发，没有任何报错。
+  4. **`sys.path` 锚点**：模块移入子包后 `Path(__file__).parent` 会退化为包目录，数据读写静默指错——统一用 `from core.paths import ROOT`。
+  守卫现状：`WorkflowReferenceTests` 已扩展为同时校验 `python3 -m pkg.mod` 目标文件；`ModuleHygiene` 的标准库同名扫描已覆盖全部含 `__init__.py` 的包目录。
 
 ## 深入文档
 - 人类接入 / 部署 / 用法 → `README.md`

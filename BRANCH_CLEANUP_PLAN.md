@@ -25,9 +25,9 @@ These branches are historical snapshots rather than active development lines.
 
 The following branches contain commits not present on `insureai` and therefore require content-level review before deletion:
 
-- `feature/eval-run-6` — 6 commits ahead; adds evaluation workflow, `evaluation.py`, tests, and documentation.
-- `feature/audit-lineage-v2` — 4 commits ahead; adds `audit_ledger.py` and tests plus workflow changes.
-- `feature/change-impact-v2` — 5 commits ahead; adds `change_impact.py`, tests, and changes workflow/review behavior.
+- `feature/eval-run-6` — 6 commits ahead; adds evaluation workflow, `governance/evaluation.py`, tests, and documentation.
+- `feature/audit-lineage-v2` — 4 commits ahead; adds `governance/audit_ledger.py` and tests plus workflow changes.
+- `feature/change-impact-v2` — 5 commits ahead; adds `decision/change_impact.py`, tests, and changes workflow/review behavior.
 
 An `ahead_by > 0` result is treated as **review**, never as a deletion candidate.
 
