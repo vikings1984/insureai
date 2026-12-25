@@ -1,5 +1,5 @@
 import unittest
-from optimization_backlog import build_backlog
+from governance.optimization_backlog import build_backlog
 
 
 class OptimizationBacklogLifecycleTests(unittest.TestCase):

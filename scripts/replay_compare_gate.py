@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-REPLAY_FRAMEWORK = os.path.join(ROOT, "replay_framework.py")
+REPLAY_FRAMEWORK = os.path.join(ROOT, "governance", "replay_framework.py")
 BASELINE_PATH = os.path.join(ROOT, "replay_baseline.json")
 RESULT_PATH = os.path.join(ROOT, "replay_result.json")
 REPORT_PATH = os.path.join(ROOT, "replay_compare_report.json")

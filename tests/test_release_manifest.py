@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from release_manifest import _read_run_id, build_manifest
+from publish.release_manifest import _read_run_id, build_manifest
 
 
 class TestRunIdResolution(unittest.TestCase):

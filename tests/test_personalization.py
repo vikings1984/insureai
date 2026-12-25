@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import personalization as P
+from p2 import personalization as P
 
 class TestPersonalization(unittest.TestCase):
     def setUp(self):

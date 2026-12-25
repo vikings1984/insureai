@@ -17,7 +17,7 @@ import shutil
 import tempfile
 import unittest
 
-import observability
+from governance import observability
 
 
 def _green_sources():

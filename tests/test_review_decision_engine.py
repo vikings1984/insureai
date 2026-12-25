@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import unittest
 
-import review_decision_engine as rde
+from review import review_decision_engine as rde
 
 
 def _item(eid, reason_types, priority=30, change_impact=None, status="pending"):

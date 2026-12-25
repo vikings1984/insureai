@@ -1,6 +1,6 @@
 import unittest
 
-from owner_risk_view import build_owner_view
+from decision.owner_risk_view import build_owner_view
 
 
 class OwnerRiskViewTests(unittest.TestCase):

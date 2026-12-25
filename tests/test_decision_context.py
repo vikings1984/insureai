@@ -7,7 +7,7 @@ DEC-2：8 角色分发，同一事件不同视角（数据同源、视角不同�
 """
 import unittest
 
-from decision import (
+from decision.decision import (
     CONTEXT_FIELDS,
     IMPACT_FACETS,
     ROLE_ACTIONS,

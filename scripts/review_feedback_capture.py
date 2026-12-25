@@ -32,7 +32,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import review_feedback as rf  # noqa: E402
+from review import review_feedback as rf  # noqa: E402
 
 DECISION_PATH = os.path.join(ROOT, "review_decision.json")
 QUEUE_PATH = os.path.join(ROOT, "review_queue.json")

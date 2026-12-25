@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import unittest
 
-from counterfactual import build_counterfactual
+from decision.counterfactual import build_counterfactual
 
 
 class TestCounterfactual(unittest.TestCase):

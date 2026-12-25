@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-from scenario_evidence import build_scenario_evidence
+from decision.scenario_evidence import build_scenario_evidence
 
 
 class TestScenarioEvidence(unittest.TestCase):

@@ -14,7 +14,7 @@ import os
 import tempfile
 import unittest
 
-import observability
+from governance import observability
 
 
 def _write(d: str, name: str, obj) -> None:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-from deployment_trend import attribute_deployment_trend
+from decision.deployment_trend import attribute_deployment_trend
 
 
 class TestDeploymentTrend(unittest.TestCase):

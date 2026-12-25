@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from deployment_verification import verify_deployment
+from decision.deployment_verification import verify_deployment
 
 
 class _Headers:
@@ -50,7 +50,7 @@ class TestDeploymentVerification(unittest.TestCase):
         self.assertFalse(result["verified"])
         self.assertEqual(result["error"], "insecure_or_invalid_site_url")
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_http_200_and_exact_release_marker_verifies(self, urlopen):
         marker = "insureai-abc123"
         urlopen.return_value = _Response(
@@ -65,14 +65,14 @@ class TestDeploymentVerification(unittest.TestCase):
         self.assertTrue(result["marker_found"])
         self.assertEqual(result["release_marker"], marker)
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_redirect_to_different_origin_does_not_verify(self, urlopen):
         urlopen.return_value = _Response(b"<html></html>", url="https://attacker.test")
         result = verify_deployment(site_url="https://example.test", expected_marker="insureai-current")
         self.assertFalse(result["verified"])
         self.assertEqual(result["error"], "redirect_origin_mismatch")
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_non_html_response_does_not_verify(self, urlopen):
         marker = "insureai-abc123"
         urlopen.return_value = _Response(
@@ -83,14 +83,14 @@ class TestDeploymentVerification(unittest.TestCase):
         self.assertFalse(result["verified"])
         self.assertEqual(result["error"], "unexpected_content_type")
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_oversized_response_does_not_verify(self, urlopen):
         urlopen.return_value = _Response(b"x" * (1_048_576 + 1))
         result = verify_deployment(site_url="https://example.test")
         self.assertFalse(result["verified"])
         self.assertEqual(result["error"], "response_too_large")
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_body_marker_without_metadata_does_not_verify(self, urlopen):
         urlopen.return_value = _Response(b"<html><title>insureai-abc123</title></html>")
         result = verify_deployment(site_url="https://example.test", expected_marker="insureai-abc123")
@@ -100,7 +100,7 @@ class TestDeploymentVerification(unittest.TestCase):
         self.assertIsNone(result["release_marker"])
         self.assertEqual(result["error"], "http_or_marker_check_failed")
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_previously_published_marker_is_stale_not_failed(self, urlopen):
         """A scheduled probe runs on its own clock. If the site still serves a
         marker we really published, that is propagation lag, not an outage.
@@ -119,7 +119,7 @@ class TestDeploymentVerification(unittest.TestCase):
         self.assertEqual(result["release_marker"], "insureai-previous")
         self.assertEqual(result["http_status"], 200)
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_unknown_marker_still_fails_even_with_known_markers(self, urlopen):
         urlopen.return_value = _Response(
             b'<html><head><meta name="insureai-release-marker" content="insureai-who-knows"></head></html>'
@@ -133,7 +133,7 @@ class TestDeploymentVerification(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["error"], "http_or_marker_check_failed")
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_stale_is_reported_on_200_only(self, urlopen):
         """An unreachable or non-200 site is never mere propagation lag."""
         urlopen.return_value = _Response(
@@ -148,7 +148,7 @@ class TestDeploymentVerification(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["error"], "unexpected_content_type")
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_wrong_release_marker_does_not_verify(self, urlopen):
         urlopen.return_value = _Response(
             b'<html><head><meta name="insureai-release-marker" content="insureai-old"></head></html>'
@@ -159,7 +159,7 @@ class TestDeploymentVerification(unittest.TestCase):
         self.assertFalse(result["marker_found"])
         self.assertEqual(result["release_marker"], "insureai-old")
 
-    @patch("deployment_verification.urllib.request.urlopen")
+    @patch("decision.deployment_verification.urllib.request.urlopen")
     def test_missing_marker_does_not_verify(self, urlopen):
         urlopen.return_value = _Response(b"<html>not our site</html>")
         result = verify_deployment(site_url="https://example.test")

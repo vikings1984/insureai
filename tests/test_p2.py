@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import p2_intelligence
+from p2 import p2_intelligence
 
 
 def _event(event_id: str, title: str, score: int, **extra) -> dict:

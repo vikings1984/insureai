@@ -2,7 +2,7 @@
 
 ## 为什么需要 Metrics
 
-`evaluation.py` 的 `pass_rate` 只能回答“回归用例是否通过”，不能区分错误类型。第二层评估因此增加可解释指标：
+`governance/evaluation.py` 的 `pass_rate` 只能回答“回归用例是否通过”，不能区分错误类型。第二层评估因此增加可解释指标：
 
 | 指标 | 含义 | 目标 |
 |---|---|---:|
@@ -23,7 +23,7 @@
 
 ## Production Replay
 
-`production_replay.py` 使用真实 `data.json` 进行分层抽样回放，并通过改变输入顺序验证 Event Partition 稳定性；当真实数据为空时输出 `unavailable`，不伪造质量结果。
+`governance/production_replay.py` 使用真实 `data.json` 进行分层抽样回放，并通过改变输入顺序验证 Event Partition 稳定性；当真实数据为空时输出 `unavailable`，不伪造质量结果。
 
 ## Gate
 

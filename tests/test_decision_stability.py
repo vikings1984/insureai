@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-from decision_stability import build_stability
+from decision.decision_stability import build_stability
 
 class TestDecisionStability(unittest.TestCase):
     def test_baseline_has_no_false_jitter(self):

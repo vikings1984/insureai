@@ -10,7 +10,7 @@ import json
 import unittest
 from pathlib import Path
 
-import event_registry
+from core import event_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 

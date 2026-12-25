@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import unittest
 
-import decision_outcome as do
+from decision import decision_outcome as do
 
 
 def _ledger(n=3):

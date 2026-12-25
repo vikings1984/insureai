@@ -16,7 +16,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCAN_DIRS = ("", "scripts")
+# 仓库根、运维脚本目录，以及所有含 __init__.py 的包目录。模块迁入包后必须
+# 仍被同名标准库守卫覆盖，否则「换个目录就绕过检查」。
+SCAN_DIRS = ("", "scripts") + tuple(
+    sorted(p.name for p in ROOT.iterdir() if p.is_dir() and (p / "__init__.py").is_file())
+)
 
 
 class ModuleHygieneTests(unittest.TestCase):
@@ -41,10 +45,10 @@ class ModuleHygieneTests(unittest.TestCase):
         )
 
     def test_intelligence_signal_is_importable_by_name(self):
-        spec = importlib.util.find_spec("intelligence_signal")
-        self.assertIsNotNone(spec, "intelligence_signal must be importable")
+        spec = importlib.util.find_spec("engine.intelligence_signal")
+        self.assertIsNotNone(spec, "engine.intelligence_signal must be importable")
         assert spec is not None
-        self.assertEqual(Path(spec.origin).resolve(), (ROOT / "intelligence_signal.py").resolve())
+        self.assertEqual(Path(spec.origin).resolve(), (ROOT / "engine" / "intelligence_signal.py").resolve())
 
     def test_stdlib_signal_is_not_masked(self):
         """The stdlib `signal` module must resolve to the stdlib, not to us."""
@@ -52,7 +56,7 @@ class ModuleHygieneTests(unittest.TestCase):
         self.assertIsNotNone(spec)
         assert spec is not None and spec.origin is not None
         self.assertNotIn("insureai", spec.origin)
-        self.assertNotEqual(Path(spec.origin).resolve(), (ROOT / "intelligence_signal.py").resolve())
+        self.assertNotEqual(Path(spec.origin).resolve(), (ROOT / "engine" / "intelligence_signal.py").resolve())
 
 
 def _workflow_python_targets() -> list[tuple[str, str]]:
@@ -66,6 +70,12 @@ def _workflow_python_targets() -> list[tuple[str, str]]:
             if "py_compile" in line or re.match(r"^\s*run: python3 [\w./-]+\.py", line):
                 for token in re.findall(r"[\w][\w./-]*\.py", line):
                     targets.append((str(workflow.relative_to(ROOT)), token))
+            # `python3 -m pkg.mod` 形式同样要校验目标文件存在；只认本仓库的包
+            # （首段目录含 __init__.py），避免把 unittest / py_compile 等标准库模块当目标。
+            for dotted in re.findall(r"python3\s+-m\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)", line):
+                parts = dotted.split(".")
+                if len(parts) >= 2 and (ROOT / parts[0] / "__init__.py").is_file():
+                    targets.append((str(workflow.relative_to(ROOT)), "/".join(parts) + ".py"))
     return targets
 
 

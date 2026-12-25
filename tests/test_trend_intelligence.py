@@ -8,9 +8,9 @@ contract.ARTIFACT_VERSIONS 单源，防止 schema 升版漂移。
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from contract import ARTIFACT_VERSIONS
-from radar import build_radar, build_topic_trends
-from trend_intelligence import attach_cluster_ids, build_event_clusters, build_trend_intelligence
+from core.contract import ARTIFACT_VERSIONS
+from engine.radar import build_radar, build_topic_trends
+from engine.trend_intelligence import attach_cluster_ids, build_event_clusters, build_trend_intelligence
 
 
 def _now():

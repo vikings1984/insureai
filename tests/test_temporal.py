@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from temporal import build_temporal_intelligence
+from engine.temporal import build_temporal_intelligence
 
 class TestTemporal(unittest.TestCase):
     def test_accelerating_topic(self):

@@ -13,7 +13,7 @@ P2 turns the existing event/evidence/insight engine into a repeatable operating 
 
 ### 1. Daily Intelligence Brief
 
-`p2_intelligence.py::daily_brief()` runs the existing intelligence engine, sorts events by a daily priority score and returns the top 20 items. Priority combines the existing intelligence score, watchlist priority boost and historical feedback.
+`p2/p2_intelligence.py::daily_brief()` runs the existing intelligence engine, sorts events by a daily priority score and returns the top 20 items. Priority combines the existing intelligence score, watchlist priority boost and historical feedback.
 
 Output: `p2_daily_brief.json`.
 

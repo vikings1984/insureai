@@ -15,8 +15,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import atomic_publish
-from run import Run
+from publish import atomic_publish
+from core.run import Run
 
 ROOT = Path(__file__).resolve().parent
 FAKE_GATE_PASSED = {"version": 1, "status": "passed", "checks": [], "failed_checks": []}

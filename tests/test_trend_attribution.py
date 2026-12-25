@@ -1,5 +1,5 @@
 import unittest
-from trend_attribution import build_attribution
+from governance.trend_attribution import build_attribution
 
 
 class TrendAttributionTests(unittest.TestCase):

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-from review import build_review_queue
+from review.review import build_review_queue
 
 class TestReviewQueue(unittest.TestCase):
     def test_conflict_and_weak_evidence_get_review_priority(self):

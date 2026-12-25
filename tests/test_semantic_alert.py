@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unittest
 
-from semantic_alert import (
+from engine.semantic_alert import (
     ALERT_TYPES,
     CHANGE_TYPES,
     MAX_ALERTS,

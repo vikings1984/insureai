@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unittest
 
-import observability
+from governance import observability
 
 
 def _item(reason_types, priority=30, status="pending", change_impact=None, trust=None):

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import unittest
-from scenario_matrix import build_matrix
+from decision.scenario_matrix import build_matrix
 
 class TestScenarioMatrix(unittest.TestCase):
     def test_common_actions_are_robust_across_multiple_scenarios(self):

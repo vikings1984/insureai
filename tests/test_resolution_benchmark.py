@@ -12,8 +12,8 @@ import json
 import os
 import unittest
 
-import identity_resolver as ir
-import resolution_benchmark as rb
+from core import identity_resolver as ir
+from governance import resolution_benchmark as rb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)

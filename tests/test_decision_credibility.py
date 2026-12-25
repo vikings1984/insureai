@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-import decision_credibility
+from decision import decision_credibility
 
 
 class TestDecisionCredibility(unittest.TestCase):

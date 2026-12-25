@@ -1,6 +1,6 @@
 import unittest
 
-from intelligence import build
+from engine.intelligence import build
 
 
 class IntelligenceModelTests(unittest.TestCase):

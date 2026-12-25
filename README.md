@@ -129,22 +129,25 @@ Decision
 
 | 路径 | 作用 |
 | --- | --- |
-| `collect.py` | 日常资讯采集、过滤、评分与合并 |
-| `collect_research.py` | 研究报告发现与门控 |
-| `intelligence_signal.py` | 透明、可解释的 Signal Layer（原名 `signal.py`，因与 Python 标准库 `signal` 模块同名而重命名） |
-| `intelligence.py` | Event / Evidence / Insight 核心引擎 |
+| `dag.py` | 唯一的根级脚本：35 节点流水线编排（`plan` / `run`） |
+| `core/` | 版本与契约、路径锚点、实体/事件身份、信源注册 |
+| `ingest/` | 采集、研究采集、翻译、快照、新鲜度（`ingest/collect.py` 等） |
+| `engine/` | Signal / Event / Evidence / Claim / 知识图谱引擎（`engine/intelligence.py`、`engine/intelligence_signal.py` 等） |
+| `decision/` | 角色化、advisory-only 决策支持与情景/触发器/部署风险信号 |
+| `governance/` | 质量门、评估指标、基准、模块健康、审计台账、可观测性 |
+| `review/` | 人工复核状态机与反馈归因 |
+| `p2/` | 每日情报简报 / 关注清单 / 持续监控 / 决策反馈闭环，产出 `p2_daily_brief.json` |
+| `publish/` | 发布清单、provenance、原子发布、预渲染 |
 | `intelligence.html` | Radar / Event / Evidence / Executive 工作台 |
-| `decision.py` | 角色化、advisory-only 决策支持 |
-| `p2_intelligence.py` | 每日情报简报 / 关注清单 / 持续监控 / 决策反馈闭环，产出 `p2_daily_brief.json` |
 | `benchmarks/real_v1/` | 真实语料人工标注基准（P1-4，v1.0 已锁定） |
-| `schemas/` | Article / Claim / Evidence / Event / Decision 契约 |
 | `benchmark/` | 事件聚类回归基线 |
-| `evaluation_metrics.py` | 质量指标与评估门 |
-| `audit_ledger.py` | 审计记录 |
-| `release_manifest.py` | 发布清单与 provenance |
+| `schemas/` | Article / Claim / Evidence / Event / Decision 契约 |
 | `tests/` | 标准库单元测试 |
 | `.github/workflows/` | 采集、研究、测试和发布流水线 |
 | `docs/PRODUCT_ARCHITECTURE.md` | 产品与技术架构说明 |
+| `docs/P1_LAYERING_PLAN.md` | 目录分层改造方案与执行记录 |
+
+所有 Python 模块统一用 `python3 -m <包>.<模块>` 运行；数据产物（`*.json`）仍在仓库根，与代码分层解耦。
 
 ## 快速开始
 
@@ -162,7 +165,7 @@ python3 -m unittest discover -s tests -v
 运行事件智能引擎：
 
 ```bash
-python3 intelligence.py
+python3 -m engine.intelligence
 ```
 
 运行决策构建：由现有 decision pipeline 负责，输出始终保留人工确认边界。

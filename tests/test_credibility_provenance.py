@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import json
 
-import decision_credibility
+from decision import decision_credibility
 
 
 class TestCredibilityProvenance(unittest.TestCase):

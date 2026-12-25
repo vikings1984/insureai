@@ -1,5 +1,5 @@
 import unittest
-from optimization_fix_verification import verify_fix
+from governance.optimization_fix_verification import verify_fix
 
 
 class OptimizationFixVerificationTests(unittest.TestCase):

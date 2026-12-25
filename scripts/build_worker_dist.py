@@ -8,7 +8,7 @@
 
 dist/ 不进仓库（见 .gitignore）。
 
-前置条件：intelligence_shards.py 已在仓库根生成分片
+前置条件：engine/intelligence_shards.py 已在仓库根生成分片
 （deploy-cloudflare.yml 的 "Build intelligence shards" 步骤负责）。
 本脚本只负责把分片从仓库根移入 dist/，并清理仓库根的分片。
 """
@@ -77,7 +77,7 @@ def _move_shards() -> int:
         moved += 1
     # 清理仓库根的分片（不入库，见 .gitignore）
     subprocess.run(
-        [sys.executable, str(ROOT / "intelligence_shards.py"), "--clean"],
+        [sys.executable, str(ROOT / "engine" / "intelligence_shards.py"), "--clean"],
         check=False, capture_output=True,
     )
     return moved

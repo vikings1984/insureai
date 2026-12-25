@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Syntax check canonical intelligence modules
-        run: python3 -m py_compile intelligence_signal.py intelligence.py claims.py claims_build.py decision.py
+        run: python3 -m py_compile engine/intelligence_signal.py engine/intelligence.py engine/claims.py engine/claims_build.py decision/decision.py
       - name: Validate schema files are valid JSON
         run: |
           python3 - <<'PY'
@@ -33,14 +33,14 @@ jobs:
           print('Schema contracts valid')
           PY
       - name: Generate canonical intelligence artifact
-        run: python3 intelligence.py
+        run: python3 -m engine.intelligence
       - name: Generate and validate claim/evidence artifact
         run: |
-          python3 claims_build.py
+          python3 -m engine.claims_build
           python3 - <<'PY'
           import json
           from pathlib import Path
-          from contract import ARTIFACT_VERSIONS
+          from core.contract import ARTIFACT_VERSIONS
           allowed = {'single_source', 'cross_checked', 'conflicted', 'unverified'}
           data = json.loads(Path('claims.json').read_text(encoding='utf-8'))
           assert data.get('version') == ARTIFACT_VERSIONS['claims.json'], data.get('version')

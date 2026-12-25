@@ -13,7 +13,7 @@ import os
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import collect
+from ingest import collect
 
 
 SOGOU_RESULTS_FIXTURE = """

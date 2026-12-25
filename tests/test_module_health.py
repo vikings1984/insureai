@@ -1,5 +1,5 @@
 import unittest
-from module_health import build_health
+from governance.module_health import build_health
 
 class ModuleHealthTests(unittest.TestCase):
     def test_high_error_rate_has_high_priority(self):

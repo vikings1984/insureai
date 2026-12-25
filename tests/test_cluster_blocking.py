@@ -10,7 +10,7 @@
 """
 import unittest
 
-import intelligence
+from engine import intelligence
 
 
 def _item(i, title, tags, url, pub):

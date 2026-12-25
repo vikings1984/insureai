@@ -5,9 +5,9 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-import knowledge_graph
-from contract import ARTIFACT_VERSIONS
-from kg_query import entity_recent, topic_crossover
+from engine import knowledge_graph
+from core.contract import ARTIFACT_VERSIONS
+from engine.kg_query import entity_recent, topic_crossover
 
 
 def _fixture() -> tuple[dict, dict]:

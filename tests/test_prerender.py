@@ -13,7 +13,7 @@ import os
 import tempfile
 import unittest
 
-import prerender
+from publish import prerender
 
 START = "<!--SEO_FALLBACK_START-->"
 END = "<!--SEO_FALLBACK_END-->"

@@ -27,7 +27,7 @@ from collections import Counter
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = ROOT / "data.json"
 BASELINE_FILE = ROOT / "data.baseline.json"
-COLLECT = ROOT / "collect.py"
+COLLECT = ROOT / "ingest" / "collect.py"
 
 # 与 source-diversification/evaluate_sources.py 保持一致的股市噪声词表
 STOCK_NOISE_KEYWORDS = [

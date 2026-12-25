@@ -1,5 +1,5 @@
 import unittest
-from change_impact import compare_intelligence
+from decision.change_impact import compare_intelligence
 
 
 class ChangeImpactTests(unittest.TestCase):

@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from decision import ROLE_ACTIONS
-from production_quality_gate import REQUIRED_ARTIFACTS, run_gate
+from decision.decision import ROLE_ACTIONS
+from governance.production_quality_gate import REQUIRED_ARTIFACTS, run_gate
 
 
 def _context():

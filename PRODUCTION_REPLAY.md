@@ -15,7 +15,7 @@
 ## 运行
 
 ```bash
-python3 production_replay.py
+python3 -m governance.production_replay
 python3 -m unittest tests/test_production_replay.py -v
 ```
 

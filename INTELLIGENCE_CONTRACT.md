@@ -25,7 +25,7 @@ news → events → intelligence → trust → claims → temporal → decisions
 Since version 8 every decision card carries a `context` object whose six elements are mappings of existing event signals — the pipeline never fabricates facts inside a decision card:
 
 - `business_impact` — facet strengths 0–100 for `strategic` / `product` / `underwriting` / `investment` / `compliance`. A facet whose `event_type` directly hits the function equals the intelligence score; a facet activated only by signal scores is scaled at 45% and capped below primary facets.
-- `affected_functions` — facets at or above the 28 presence threshold (same threshold as `intelligence_signal.py`), each as `{function, label, impact}`; weak-signal events fall back to the single highest facet instead of inventing functions.
+- `affected_functions` — facets at or above the 28 presence threshold (same threshold as `engine/intelligence_signal.py`), each as `{function, label, impact}`; weak-signal events fall back to the single highest facet instead of inventing functions.
 - `potential_opportunity` / `potential_risk` — templates keyed by `event_type`, with evidence qualifiers (single source, conflict, low trust) appended to the risk list.
 - `what_to_monitor` — inherited verbatim from `insight.what_to_watch`.
 - `recommended_next_step` — urgency prefix + the role action, plus a human-review qualifier when `human_review_required` is true.
@@ -37,7 +37,7 @@ Since version 8 every decision card carries a `context` object whose six element
 `knowledge_graph.json` is a derived, provenance-first artifact built from `intelligence.json` + `claims.json`:
 
 - Since version 3 every `Event` node carries `published_at`, and `stats` carries `node_types` (per-type counts) and `latest_event_at` (max event timestamp).
-- The query layer (`kg_query.py`) is read-only: `entity_recent` anchors its 90-day window on the graph's own `latest_event_at` so answers are reproducible regardless of query time; claims without timestamps inherit the time of the event they `INVOLVES`.
+- The query layer (`engine/kg_query.py`) is read-only: `entity_recent` anchors its 90-day window on the graph's own `latest_event_at` so answers are reproducible regardless of query time; claims without timestamps inherit the time of the event they `INVOLVES`.
 - `module_health.json` carries a `knowledge_graph` module row sourced from the graph stats; an empty graph (node or edge count 0) is `critical` with priority 100, and the daily workflow asserts `node_count > 0` before release (kg_nonempty_gate).
 
 ## Lineage
@@ -46,4 +46,4 @@ Since version 8 every decision card carries a `context` object whose six element
 
 ## Compatibility policy
 
-The GitHub Actions pipeline must run `contract.py` before publishing generated data. A contract validation failure blocks publication. This keeps feature work additive and prevents a new intelligence module from silently breaking older UI consumers.
+The GitHub Actions pipeline must run `core/contract.py` before publishing generated data. A contract validation failure blocks publication. This keeps feature work additive and prevents a new intelligence module from silently breaking older UI consumers.

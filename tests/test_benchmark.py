@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import unittest
 
-import benchmark
+from governance import benchmark
 
 
 class BenchmarkRegressionTests(unittest.TestCase):

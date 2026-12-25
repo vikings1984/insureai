@@ -10,7 +10,7 @@ import json
 import unittest
 from pathlib import Path
 
-import real_data_benchmark as rdb
+from governance import real_data_benchmark as rdb
 
 ROOT = Path(__file__).resolve().parent.parent
 V2_ARTICLES = ROOT / "benchmarks" / "real_v2" / "articles.json"

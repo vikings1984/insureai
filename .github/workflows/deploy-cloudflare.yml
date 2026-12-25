@@ -72,7 +72,7 @@ jobs:
       # 不进仓库（见 .gitignore），因此不增加仓库体积；脚本自带一致性门禁，
       # 分片与源不一致即 fail-closed 中断部署。前端在分片缺失时自动回退全量。
       - name: Build intelligence shards
-        run: python3 intelligence_shards.py
+        run: python3 -m engine.intelligence_shards
 
       # F-03：把前端 + 首屏分片打包进 dist/，剔除 30 MB+ 的大分析产物
       # （改由 GitHub Pages CDN 提供，运行时由 data-cdn.js 路由）。
@@ -103,7 +103,7 @@ jobs:
         run: |
           for attempt in 1 2 3 4 5; do
             echo "Live deployment verification attempt ${attempt}/5"
-            if python3 deployment_verification.py; then
+            if python3 -m decision.deployment_verification; then
               break
             fi
             if [ "$attempt" -eq 5 ]; then
@@ -124,7 +124,7 @@ jobs:
         if: always() && env.DEPLOYMENT_URL != '' && steps.transition.outputs.state_changed == 'true'
         run: |
           if [ -f release_provenance.json ] && [ -f deployment_verification.json ]; then
-            python3 -c "from release_provenance import attach_deployment_verification; attach_deployment_verification(); print('Release provenance updated')"
+            python3 -c "from publish.release_provenance import attach_deployment_verification; attach_deployment_verification(); print('Release provenance updated')"
           else
             echo 'Provenance bridge skipped: optional artifact missing'
           fi

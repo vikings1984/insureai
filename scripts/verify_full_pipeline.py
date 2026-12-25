@@ -15,48 +15,48 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 ANALYTICAL_STEPS = [
-    [sys.executable, "intelligence.py"],
+    [sys.executable, "-m", "engine.intelligence"],
     # P0-1 修复：冒烟测试此前遗漏 claims_build.py，导致 contract 门禁在全新产物上
     # 必然失败（intelligence.json 缺 per-event claims）。补上与真实 daily-collect
     # 管线一致的步骤，使门禁可被冒烟测试复现并通过。
-    [sys.executable, "claims_build.py"],
-    [sys.executable, "trust_build.py"],
-    [sys.executable, "temporal_build.py"],
-    [sys.executable, "calibration.py"],
-    [sys.executable, "decision_build.py"],
-    [sys.executable, "decision_stability.py"],
-    [sys.executable, "decision_credibility.py"],
-    [sys.executable, "counterfactual.py"],
-    [sys.executable, "scenario.py"],
-    [sys.executable, "scenario_matrix.py"],
-    [sys.executable, "action_triggers.py"],
-    [sys.executable, "execution_readiness.py"],
-    [sys.executable, "change_impact.py"],
-    [sys.executable, "contract.py"],
-    [sys.executable, "evaluation.py"],
-    [sys.executable, "production_replay.py"],
-    [sys.executable, "review.py"],
-    [sys.executable, "feedback_attribution.py"],
-    [sys.executable, "module_health.py"],
-    [sys.executable, "module_health_trend.py"],
-    [sys.executable, "trend_attribution.py"],
-    [sys.executable, "optimization_backlog.py"],
-    [sys.executable, "daily_risk_radar.py"],
-    [sys.executable, "owner_risk_view.py"],
-    [sys.executable, "p2_intelligence.py"],
-    [sys.executable, "freshness.py"],
-    [sys.executable, "evidence_availability.py"],
-    [sys.executable, "prerender.py", "--site-url", os.environ.get("SITE_URL", "https://vikings1984.github.io/insureai")],
+    [sys.executable, "-m", "engine.claims_build"],
+    [sys.executable, "-m", "engine.trust_build"],
+    [sys.executable, "-m", "engine.temporal_build"],
+    [sys.executable, "-m", "governance.calibration"],
+    [sys.executable, "-m", "decision.decision_build"],
+    [sys.executable, "-m", "decision.decision_stability"],
+    [sys.executable, "-m", "decision.decision_credibility"],
+    [sys.executable, "-m", "decision.counterfactual"],
+    [sys.executable, "-m", "engine.scenario"],
+    [sys.executable, "-m", "decision.scenario_matrix"],
+    [sys.executable, "-m", "decision.action_triggers"],
+    [sys.executable, "-m", "decision.execution_readiness"],
+    [sys.executable, "-m", "decision.change_impact"],
+    [sys.executable, "-m", "core.contract"],
+    [sys.executable, "-m", "governance.evaluation"],
+    [sys.executable, "-m", "governance.production_replay"],
+    [sys.executable, "-m", "review.review"],
+    [sys.executable, "-m", "review.feedback_attribution"],
+    [sys.executable, "-m", "governance.module_health"],
+    [sys.executable, "-m", "governance.module_health_trend"],
+    [sys.executable, "-m", "governance.trend_attribution"],
+    [sys.executable, "-m", "governance.optimization_backlog"],
+    [sys.executable, "-m", "decision.daily_risk_radar"],
+    [sys.executable, "-m", "decision.owner_risk_view"],
+    [sys.executable, "-m", "p2.p2_intelligence"],
+    [sys.executable, "-m", "ingest.freshness"],
+    [sys.executable, "-m", "governance.evidence_availability"],
+    [sys.executable, "-m", "publish.prerender", "--site-url", os.environ.get("SITE_URL", "https://vikings1984.github.io/insureai")],
     [sys.executable, "scripts/inject_ui_assets.py"],
     [sys.executable, "scripts/quality_score.py"],
 ]
 
 RELEASE_STEPS = [
-    [sys.executable, "release_manifest.py"],
-    [sys.executable, "audit_ledger.py"],
-    [sys.executable, "release_manifest.py"],
-    [sys.executable, "audit_ledger.py"],
-    [sys.executable, "release_provenance.py"],
+    [sys.executable, "-m", "publish.release_manifest"],
+    [sys.executable, "-m", "governance.audit_ledger"],
+    [sys.executable, "-m", "publish.release_manifest"],
+    [sys.executable, "-m", "governance.audit_ledger"],
+    [sys.executable, "-m", "publish.release_provenance"],
 ]
 
 
@@ -67,7 +67,7 @@ def run_step(command: list[str]) -> None:
 
 
 def smoke_collect(limit: int) -> None:
-    run_step([sys.executable, "collect.py", "--dry-run", "--limit", str(limit)])
+    run_step([sys.executable, "-m", "ingest.collect", "--dry-run", "--limit", str(limit)])
 
 
 def validate_release() -> None:
