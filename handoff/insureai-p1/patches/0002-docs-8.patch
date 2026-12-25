@@ -1,0 +1,1162 @@
+From ebf14b3846868bf16b806955668a50454547cbaa Mon Sep 17 00:00:00 2001
+From: traeagent <traeagent@users.noreply.github.com>
+Date: Fri, 25 Dec 2026 14:28:58 +0800
+Subject: [PATCH 2/2] =?UTF-8?q?docs:=20=E6=96=87=E6=A1=A3=E5=8F=99?=
+ =?UTF-8?q?=E8=BF=B0=E5=AF=B9=E9=BD=90=208=20=E5=8C=85=E7=BB=93=E6=9E=84?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- README：目录表重写为 8 个包 + dag.py；快速开始改用 python3 -m engine.intelligence
+- CLAUDE.md：关键文件补包前缀；新增「代码分层」节；「踩坑警示」新增模块迁移四类漏点
+  （workflow heredoc 内联 import、mock.patch 字符串、workflow paths 过滤、sys.path 锚点）
+- 11 份文档 70 行旧模块名改为包路径；signal.py / run_collect.py / event_lifecycle.py
+  三处历史叙述有意保留（重命名记录、归档说明、审计结论）
+- EVALUATION / PRODUCTION_REPLAY / HUMAN_REVIEW 共 4 条命令改用 python3 -m
+- 新增 docs/P1_LAYERING_PLAN.md：分层方案、逐文件迁移清单、执行记录与回滚方式
+
+无代码变更，不影响测试结果。
+---
+ BRANCH_CLEANUP_PLAN.md       |   6 +-
+ CALIBRATION.md               |   4 +-
+ CLAUDE.md                    |  51 +++-
+ EVALUATION.md                |   2 +-
+ EVALUATION_METRICS.md        |   4 +-
+ EVENT_OS_CONVERGENCE_PLAN.md |  36 +--
+ HUMAN_REVIEW.md              |  12 +-
+ INTELLIGENCE_CONTRACT.md     |   6 +-
+ P2_ROADMAP.md                |   2 +-
+ PRODUCTION_REPLAY.md         |   2 +-
+ README.md                    |  25 +-
+ docs/OPTIMIZATION_ROADMAP.md |   8 +-
+ docs/P1_LAYERING_PLAN.md     | 536 +++++++++++++++++++++++++++++++++++
+ docs/V1.5_ROADMAP.md         |  54 ++--
+ 14 files changed, 655 insertions(+), 93 deletions(-)
+ create mode 100644 docs/P1_LAYERING_PLAN.md
+
+diff --git a/BRANCH_CLEANUP_PLAN.md b/BRANCH_CLEANUP_PLAN.md
+index 70604d1..91811df 100644
+--- a/BRANCH_CLEANUP_PLAN.md
++++ b/BRANCH_CLEANUP_PLAN.md
+@@ -25,9 +25,9 @@ These branches are historical snapshots rather than active development lines.
+ 
+ The following branches contain commits not present on `insureai` and therefore require content-level review before deletion:
+ 
+-- `feature/eval-run-6` — 6 commits ahead; adds evaluation workflow, `evaluation.py`, tests, and documentation.
+-- `feature/audit-lineage-v2` — 4 commits ahead; adds `audit_ledger.py` and tests plus workflow changes.
+-- `feature/change-impact-v2` — 5 commits ahead; adds `change_impact.py`, tests, and changes workflow/review behavior.
++- `feature/eval-run-6` — 6 commits ahead; adds evaluation workflow, `governance/evaluation.py`, tests, and documentation.
++- `feature/audit-lineage-v2` — 4 commits ahead; adds `governance/audit_ledger.py` and tests plus workflow changes.
++- `feature/change-impact-v2` — 5 commits ahead; adds `decision/change_impact.py`, tests, and changes workflow/review behavior.
+ 
+ An `ahead_by > 0` result is treated as **review**, never as a deletion candidate.
+ 
+diff --git a/CALIBRATION.md b/CALIBRATION.md
+index d269042..78c99e5 100644
+--- a/CALIBRATION.md
++++ b/CALIBRATION.md
+@@ -15,8 +15,8 @@
+ 
+ - `review_queue.json`：记录系统原始预测。
+ - `review_labels.json`：维护者显式提交的人工复核标签。
+-- `calibration.py`：生成 `calibration.json`。
+-- `decision.py`：在最终决策输出前应用受控上限。
++- `governance/calibration.py`：生成 `calibration.json`。
++- `decision/decision.py`：在最终决策输出前应用受控上限。
+ 
+ ## 回滚
+ 
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 4512bb5..8a7bb41 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -4,7 +4,7 @@
+ > 立项诊断快照见 `OPTIMIZATION_PROPOSAL.md`（建议已全部落地，勿作待办）；上游旧版文件见 `archive/main/`。
+ 
+ ## 项目身份
+-保险行业动态资讯聚合平台：纯静态 SPA（`index.html` + `css/` + `js/`） + 零依赖 Python 采集管道（`collect.py`）。
++保险行业动态资讯聚合平台：纯静态 SPA（`index.html` + `css/` + `js/`） + 零依赖 Python 采集管道（`ingest/collect.py`）。
+ 本质目标：让保险从业者以最低成本持续获取高价值行业资讯。
+ 
+ ## 仓库与分支模型（硬约定）
+@@ -24,7 +24,7 @@
+ - `.github/workflows/daily-collect.yml`：每 6 小时自动运行（UTC 00/06/12/18 = 北京时间 08/14/20/02）+ `workflow_dispatch` 手动触发。
+ - 并发控制：`concurrency.group=daily-collect`，`cancel-in-progress=false`。
+ - 流程：checkout(insureai) → Run collector → **Data validation** → **Run tests** → Prerender SEO → 采集质量自动评分(ce-optimize) → Commit data+SEO+质量评分 → Push → **Notify on failure**（失败时自动创建 Issue）。
+-- 另 `.github/workflows/weekly-research.yml`：每周一北京时间 08:00（UTC 周一 00:00）自动运行 + `workflow_dispatch`；跑 `collect_research.py` 更新 `research.json`（深度研究页半自动闭环，详见下）。
++- 另 `.github/workflows/weekly-research.yml`：每周一北京时间 08:00（UTC 周一 00:00）自动运行 + `workflow_dispatch`；跑 `ingest/collect_research.py` 更新 `research.json`（深度研究页半自动闭环，详见下）。
+ 
+ ## 推送规则（红线）
+ - 本机 `~/.gitconfig` 走 `gh-proxy.com` 代理，直连 `github.com:443` 被墙；公开代理匿名 push 被拒。
+@@ -32,19 +32,36 @@
+ - ❌ 禁止裸 `git push`（代理缺令牌必失败）。
+ 
+ ## 关键文件与职责
+-- `collect.py`：零依赖采集管道（6 通道见下）；决定 `data.json` 内容。
+-- `translate.py`：免费英译中模块（Google gtx + MyMemory 双端点回退 + SHA-1 持久缓存 `data/translation_cache.json`）。`collect.py` 采集尾部按预算（budget=40）翻译英文条目，写 `title_zh` / `summary_zh` 字段；缓存命中零请求，CI 已纳入提交。
+-- `prerender.py`：生成 JSON-LD / 首屏静态列表 / `sitemap.xml`。
+-- `collect_research.py`：深度研究页半自动采集（零依赖，复用 `collect.py` 工具）；维护 `research.json`，每周 CI 触发。白皮书聚焦版三重门控：①机构域名白名单 `RESEARCH_DOMAINS`（媒体网站不算研究报告）②财报噪声排除 `EARNINGS_NOISE_RE` ③标题须含报告型名词（报告/白皮书/研报/展望/report/whitepaper/sigma…）；`--clean` 可清洗历史 auto 条目（curated 条目永不动）。**方向驱动补充**：每次运行统计 8 方向报告数，低于 `RESEARCH_TOPIC_MIN=3` 的方向自动触发「方向主题页 `TOPIC_SOURCES` + 搜狗定向搜索」，尾部输出方向覆盖报告，缺口提示人工经 inbox/MCP 补充。
++- `ingest/collect.py`：零依赖采集管道（6 通道见下）；决定 `data.json` 内容。
++- `ingest/translate.py`：免费英译中模块（Google gtx + MyMemory 双端点回退 + SHA-1 持久缓存 `data/translation_cache.json`）。`ingest/collect.py` 采集尾部按预算（budget=40）翻译英文条目，写 `title_zh` / `summary_zh` 字段；缓存命中零请求，CI 已纳入提交。
++- `publish/prerender.py`：生成 JSON-LD / 首屏静态列表 / `sitemap.xml`。
++- `ingest/collect_research.py`：深度研究页半自动采集（零依赖，复用 `ingest/collect.py` 工具）；维护 `research.json`，每周 CI 触发。白皮书聚焦版三重门控：①机构域名白名单 `RESEARCH_DOMAINS`（媒体网站不算研究报告）②财报噪声排除 `EARNINGS_NOISE_RE` ③标题须含报告型名词（报告/白皮书/研报/展望/report/whitepaper/sigma…）；`--clean` 可清洗历史 auto 条目（curated 条目永不动）。**方向驱动补充**：每次运行统计 8 方向报告数，低于 `RESEARCH_TOPIC_MIN=3` 的方向自动触发「方向主题页 `TOPIC_SOURCES` + 搜狗定向搜索」，尾部输出方向覆盖报告，缺口提示人工经 inbox/MCP 补充。
+ - `scripts/quality_score.py`：CI 中跑采集质量评分，写 `data/quality/`。
+-- `data.json`：前端加载的资讯数据（**由管道生成，勿大段手改**；2026-08-28 实测 1586 条 / 1532 事件）。**顶层是 dict**（`news` / `sources` / `days` / `version` / `last_updated` / `source_health`），取文章列表必须走 `data["news"]`——`p2_intelligence.py::load_news()` 已封装此契约。
+-- `research.json`：权威研究报告（深度研究页数据源）。**半自动闭环**：`collect_research.py` 每周自动发现机构新报告并标 `auto=True` 写入；人工精炼 `key_data/key_insight` 后把条目标 `curated=True`（CI 永不覆盖）；无 `auto` 字段的历史人工条也视为 `curated`。`renderResearch` 据此显示「⚙ 自动收录·待精炼」或「✓ 精编」徽标。
++- `data.json`：前端加载的资讯数据（**由管道生成，勿大段手改**；2026-08-28 实测 1586 条 / 1532 事件）。**顶层是 dict**（`news` / `sources` / `days` / `version` / `last_updated` / `source_health`），取文章列表必须走 `data["news"]`——`p2/p2_intelligence.py::load_news()` 已封装此契约。
++- `research.json`：权威研究报告（深度研究页数据源）。**半自动闭环**：`ingest/collect_research.py` 每周自动发现机构新报告并标 `auto=True` 写入；人工精炼 `key_data/key_insight` 后把条目标 `curated=True`（CI 永不覆盖）；无 `auto` 字段的历史人工条也视为 `curated`。`renderResearch` 据此显示「⚙ 自动收录·待精炼」或「✓ 精编」徽标。
+ - `index.html`：SPA 骨架；`<meta name="data-url" content="data.json">` 同源加载；`feedback-email=157247839@qq.com` 已配置。含 ARIA 可访问性标签、localStorage LRU 自动清理（含配额耗尽降级）。
+-- `tests/`：标准库 unittest，**2026-08-28 实测 423 用例全绿**（`python3 -m unittest discover tests/`）。核心：`test_collect.py`(18) / `test_dedup.py`(9) / `test_stock_noise.py`(22) / `test_research_topics_v2.py`(18) / `test_research_filter.py` / `test_sogou_sources.py` / `test_translate.py` / `test_p2.py`(8) / `test_module_hygiene.py`(3)。
+-- `intelligence_signal.py`：Signal Layer（战略/监管/市场/技术/财务）。⚠️ **原名 `signal.py`，与 Python 标准库 `signal` 同名，已重命名** —— 遮蔽标准库会让 `intelligence.py` 的导入在 sys.path 顺序不同的环境下直接 ImportError（曾导致 9 个测试模块导入失败）。`tests/test_module_hygiene.py` 已锁定此约束，**禁止新建任何与标准库同名的模块**。
+-- `p2_intelligence.py`：P2 每日情报闭环（Daily Brief → Watchlist → Monitoring → Feedback）。产出 `p2_daily_brief.json`（已进 audit ledger 与 CI 门禁），用户状态持久化在 `p2_state.json`（随仓库提交以跨次运行累积反馈）。用法：`python3 p2_intelligence.py --watchlist '{"id":"ai","name":"AI保险","topics":["ai_intelligent"],"keywords":["AI"],"priority_boost":8}'`。⚠️ 事件的智能分在 `event["scores"]["intelligence_score"]`，**不是** `event["intelligence_score"]`。
++- `tests/`：标准库 unittest，**2026-12-24 实测 1086 用例，除已知缺陷 BL-001（`test_resolution_benchmark` 的 gold 覆盖缺口，与本次分层改造无关）外全绿**（`python3 -m unittest discover tests/`）。核心：`test_collect.py`(18) / `test_dedup.py`(9) / `test_stock_noise.py`(22) / `test_research_topics_v2.py`(18) / `test_research_filter.py` / `test_sogou_sources.py` / `test_translate.py` / `test_p2.py`(8) / `test_module_hygiene.py`(3)。
++- `engine/intelligence_signal.py`：Signal Layer（战略/监管/市场/技术/财务）。⚠️ **原名 `signal.py`，与 Python 标准库 `signal` 同名，已重命名** —— 遮蔽标准库会让 `engine/intelligence.py` 的导入在 sys.path 顺序不同的环境下直接 ImportError（曾导致 9 个测试模块导入失败）。`tests/test_module_hygiene.py` 已锁定此约束，**禁止新建任何与标准库同名的模块**。
++- `p2/p2_intelligence.py`：P2 每日情报闭环（Daily Brief → Watchlist → Monitoring → Feedback）。产出 `p2_daily_brief.json`（已进 audit ledger 与 CI 门禁），用户状态持久化在 `p2_state.json`（随仓库提交以跨次运行累积反馈）。用法：`python3 -m p2.p2_intelligence --watchlist '{"id":"ai","name":"AI保险","topics":["ai_intelligent"],"keywords":["AI"],"priority_boost":8}'`。⚠️ 事件的智能分在 `event["scores"]["intelligence_score"]`，**不是** `event["intelligence_score"]`。
+ - `benchmarks/real_v1/`：P1-4 真实语料人工标注基准（21 篇真实文章 / 6 正例对 / 6 负例对 / 3 claim 用例），`baseline.json` 已 `validated`，改算法前先跑它对拍。
+-- 旧 `config.json` 已废弃（配置内嵌于 `collect.py` 常量中），归档于 `archive/main/data/config.json`。
++- 旧 `config.json` 已废弃（配置内嵌于 `ingest/collect.py` 常量中），归档于 `archive/main/data/config.json`。
++
++## 代码分层（P1 物理分层后）
++
++根目录只保留 `dag.py` 一个脚本，其余 Python 模块按职责分 8 个包（详见 `docs/P1_LAYERING_PLAN.md`）：
++
++| 包 | 职责 |
++| --- | --- |
++| `core/` | 版本与契约（`contract.py`）、路径锚点（`paths.py`）、实体/事件身份、信源注册 |
++| `ingest/` | 采集、研究采集、翻译、快照、新鲜度 |
++| `engine/` | Signal / Event / Evidence / Claim / 知识图谱引擎 |
++| `decision/` | 角色化 advisory-only 决策、情景、触发器与部署风险信号 |
++| `governance/` | 质量门、评估指标、基准、模块健康、审计台账、可观测性 |
++| `review/` | 人工复核状态机与反馈归因 |
++| `p2/` | 每日简报、关注清单、监控与个人记忆 |
++| `publish/` | 发布清单、provenance、原子发布、预渲染 |
++
++约定：模块运行方式统一为 `python3 -m <包>.<模块>`；所有路径锚点必须 `from core.paths import ROOT`，禁止再用 `Path(__file__).parent`（移入子包后会静默指错目录）。
+ 
+ ## 采集通道（6 条）
+ 1. RSS/Atom（`SOURCES`，含 insurancejournal / reinsurancene.ws / artemis.bm）
+@@ -56,7 +73,7 @@
+ 
+ 所有条目经强保险信号门控（`is_insurance_relevant`），避免泛财经噪声。
+ 
+-## 免费英译中（translate.py）
++## 免费英译中（ingest/translate.py）
+ - 双端点回退：Google gtx（`translate.googleapis.com`）→ MyMemory API；译文须含中文且非原文回显才采纳。
+ - 持久缓存：`data/translation_cache.json`（SHA-1 键），命中零请求；CI 提交已包含该文件，跨次运行复用。
+ - 预算控制：`translate_news(news, budget=40)` 每次运行最多翻译 40 条（缓存命中不占预算），失败静默跳过不影响采集。
+@@ -74,8 +91,14 @@
+ - **部署验证分两条职责，别混为一谈**：
+   - **发布门禁** = `deploy-cloudflare.yml`，内联在 `wrangler deploy` 之后，与发布天然对齐，要求 marker **严格一致**。
+   - **存活兜底** = `deployment-verification.yml`，每 6 小时独立跑，**刻意与发布链解耦**（不能加 `workflow_run`，否则部署没跑时兜底也跟着不跑）。它容忍"站点仍在旧但曾发布过的 marker 上"（记 `stale`、`exit 0`），只有不可达/内容类型异常/未知 marker 才失败。
+-  - 历史坑：兜底曾用 HEAD marker 强一致判定，遇 `release_manifest.py` 重新盖章的传播窗口就误报失败（近半数红灯），站点其实一直 200。已由 `status=stale` + `DEPLOYMENT_TOLERATE_STALE` 修复。判读 CI 时记住：`stale` 是传播延迟，不是宕机。
++  - 历史坑：兜底曾用 HEAD marker 强一致判定，遇 `publish/release_manifest.py` 重新盖章的传播窗口就误报失败（近半数红灯），站点其实一直 200。已由 `status=stale` + `DEPLOYMENT_TOLERATE_STALE` 修复。判读 CI 时记住：`stale` 是传播延迟，不是宕机。
+ - **改模块名必须搜 `.github`**：ripgrep / Grep 工具默认跳过隐藏目录。重命名 `signal.py` 时漏改 `intelligence-contract.yml` 的 `py_compile`，推送后该 workflow 直接失败。已由 `tests/test_module_hygiene.py::WorkflowReferenceTests` 兜底（校验 workflow 引用的每个 `.py` 都真实存在）。
++- **移动/重命名模块时，改 import 远远不够**。P1 分层实测踩到的四类漏点，缺一个就静默出错：
++  1. **workflow 内联 Python 的 import**：`daily-collect.yml` / `test.yml` 的 heredoc 里有 15 处 `from xxx import ...`，不是普通 `run:` 命令，正则扫 `.py` 会全漏。
++  2. **`unittest.mock.patch("模块名.属性")`**：字符串形式，编译期不报错，只在跑测试时 `ModuleNotFoundError`。
++  3. **workflow 的 `paths:` 触发过滤**：改名后工作流静默不再触发，没有任何报错。
++  4. **`sys.path` 锚点**：模块移入子包后 `Path(__file__).parent` 会退化为包目录，数据读写静默指错——统一用 `from core.paths import ROOT`。
++  守卫现状：`WorkflowReferenceTests` 已扩展为同时校验 `python3 -m pkg.mod` 目标文件；`ModuleHygiene` 的标准库同名扫描已覆盖全部含 `__init__.py` 的包目录。
+ 
+ ## 深入文档
+ - 人类接入 / 部署 / 用法 → `README.md`
+diff --git a/EVALUATION.md b/EVALUATION.md
+index c9306e7..2cf88ba 100644
+--- a/EVALUATION.md
++++ b/EVALUATION.md
+@@ -14,7 +14,7 @@
+ ## 运行
+ 
+ ```bash
+-python3 evaluation.py
++python3 -m governance.evaluation
+ python3 -m unittest tests/test_evaluation.py -v
+ ```
+ 
+diff --git a/EVALUATION_METRICS.md b/EVALUATION_METRICS.md
+index 540dca1..3ce6056 100644
+--- a/EVALUATION_METRICS.md
++++ b/EVALUATION_METRICS.md
+@@ -2,7 +2,7 @@
+ 
+ ## 为什么需要 Metrics
+ 
+-`evaluation.py` 的 `pass_rate` 只能回答“回归用例是否通过”，不能区分错误类型。第二层评估因此增加可解释指标：
++`governance/evaluation.py` 的 `pass_rate` 只能回答“回归用例是否通过”，不能区分错误类型。第二层评估因此增加可解释指标：
+ 
+ | 指标 | 含义 | 目标 |
+ |---|---|---:|
+@@ -23,7 +23,7 @@
+ 
+ ## Production Replay
+ 
+-`production_replay.py` 使用真实 `data.json` 进行分层抽样回放，并通过改变输入顺序验证 Event Partition 稳定性；当真实数据为空时输出 `unavailable`，不伪造质量结果。
++`governance/production_replay.py` 使用真实 `data.json` 进行分层抽样回放，并通过改变输入顺序验证 Event Partition 稳定性；当真实数据为空时输出 `unavailable`，不伪造质量结果。
+ 
+ ## Gate
+ 
+diff --git a/EVENT_OS_CONVERGENCE_PLAN.md b/EVENT_OS_CONVERGENCE_PLAN.md
+index fcf236a..3258bfb 100644
+--- a/EVENT_OS_CONVERGENCE_PLAN.md
++++ b/EVENT_OS_CONVERGENCE_PLAN.md
+@@ -9,9 +9,9 @@
+ 
+ | 断言（来自长文） | 实测结果 |
+ |---|---|
+-| `event_registry.py` / `event_lifecycle.py` / `p2_alerts.json` 不存在 | ✅ **属实**（Glob 全仓未命中） |
+-| P2 Monitoring 用 `fingerprint` 做跨天连续性 | ✅ 属实（`optimization_backlog.py` 含 `fingerprint` 生成与使用，属产品局部身份） |
+-| 事件已有 `event_id` | ✅ 属实（`contract.py` 校验 `event_id` 唯一性；各事件带 `evt_...`） |
++| `core/event_registry.py` / `event_lifecycle.py` / `p2_alerts.json` 不存在 | ✅ **属实**（Glob 全仓未命中） |
++| P2 Monitoring 用 `fingerprint` 做跨天连续性 | ✅ 属实（`governance/optimization_backlog.py` 含 `fingerprint` 生成与使用，属产品局部身份） |
++| 事件已有 `event_id` | ✅ 属实（`core/contract.py` 校验 `event_id` 唯一性；各事件带 `evt_...`） |
+ | 全局 Canonical Event 注册 / 解析层 | ❌ 不存在（无 `canonical` / `resolver` 概念） |
+ 
+ **结论**：事件有"局部身份"（监控 fingerprint + 每事件 event_id），但**没有跨模块的全局 Canonical Event 身份层**。这正是长文"主脊柱未收敛"判断的命门——多个模块未来可能"都在工作，但说的不是同一个事件"。
+@@ -49,7 +49,7 @@
+ | **E2** | `decision` 加 `decided_at` 时间戳 + 累计决策样本至 ≥30 | 流程 + 轻量工程 | 记忆时间线（structurally_unavailable）、决策偏好结论（insufficient_sample）、Lifecycle.Decision 阶段、Decision Funnel | Human Review 持续落 decision |
+ | **E1** | KG 实体抽取噪声治理（过滤句首状语片段、限制机构名长度/词性） | 纯工程 | 干净实体 → 更准确的 canonical 解析与 entity_threads（upstream_noise） | 无 |
+ | **E3** | feedback / monitoring 采集（Review UI 支持 label + 跟踪书签，写入 `p2_state.json`） | 流程 + UX | Lifecycle.Feedback 阶段、个性化信号（empty→有） | 无 |
+-| **E3** ✅ 已交付 `40c178c` | 新建 `review-ui.html`（修复 executive_home 两处死链）+ 交互化 `review-ui.js`（6 标签 + 跟踪书签，导出 JSON / GitHub Issue）+ fail-closed 导入器 `p2_import_feedback.py` + 契约测试 `test_site_pages.py`；CI 加 py_compile/测试步骤/`p2_state` schema 守卫。**真实 feedback 仍为 0**——采集桥就位，待真人打标签后方解锁 Lifecycle.Feedback 与个性化信号。 | 流程 + UX | Lifecycle.Feedback 阶段、个性化信号（empty→有） | 无 |
++| **E3** ✅ 已交付 `40c178c` | 新建 `review-ui.html`（修复 executive_home 两处死链）+ 交互化 `review-ui.js`（6 标签 + 跟踪书签，导出 JSON / GitHub Issue）+ fail-closed 导入器 `p2/p2_import_feedback.py` + 契约测试 `test_site_pages.py`；CI 加 py_compile/测试步骤/`p2_state` schema 守卫。**真实 feedback 仍为 0**——采集桥就位，待真人打标签后方解锁 Lifecycle.Feedback 与个性化信号。 | 流程 + UX | Lifecycle.Feedback 阶段、个性化信号（empty→有） | 无 |
+ 
+ ### P0-B · 主链脊柱（两文档核心）
+ 
+@@ -57,7 +57,7 @@
+ 
+ | ID | 项 | 交付物 | 关键能力 |
+ |---|---|---|---|
+-| **S1** | Canonical Event Registry | `event_registry.py` + `canonical_events.json` + `event_id_aliases.json` | `resolve` / `upsert` / `alias` / `merge` / `split` / `migrate` |
++| **S1** | Canonical Event Registry | `core/event_registry.py` + `canonical_events.json` + `event_id_aliases.json` | `resolve` / `upsert` / `alias` / `merge` / `split` / `migrate` |
+ | **S2** | Identity Resolver | 把 `optimization_backlog.fingerprint` 升格为全局解析器，映射所有模块引用 → `canonical_event_id` | 跨模块统一事实 |
+ | **S3** | Acquisition Lifecycle | lifecycle 引擎，阶段源自 Claim+Evidence | rumor→negotiation→agreement→regulatory→closing→integration（先吃透 M&A，复用 `ma` Watchlist） |
+ | **S4** | Semantic Alert | `p2_alerts.json`，两层 Internal Diff → Semantic Alert | 每日 100+ 底层变化 → 3–8 条 EVENT_STAGE_CHANGED / EVENT_MATERIAL_CHANGED / DECISION_REQUIRED / RISK_INCREASED |
+@@ -116,13 +116,13 @@ E3(feedback) ───────┘                                  │
+ 
+ ### T1 · `build_intelligence` / `daily_brief` 二次复杂度（性能债）
+ - **实测**：1634 条真实新闻上 `daily_brief` 耗时 ~72.7s 单测、~160s 全量；n 翻倍耗时 ×4（典型 O(n²)）。
+-- **根因**：`intelligence.py:152 _cluster` 全对相似度；内部 `_event_type`/`_entities`/`_norm` 逐对重复计算（无记忆化）。cProfile：`_event_type` 310,998 次、`_entities` 441,252 次、`re.sub` 933,805 次（n=400）。
+-- **影响面**：`p2_intelligence.py` 在 `daily-collect.yml` + `test.yml` 均被调用 → CI 该步随 data.json 增长二次变慢（data.json 当前 1634、非滚动窗口，长期累积）。
++- **根因**：`engine/intelligence.py:152 _cluster` 全对相似度；内部 `_event_type`/`_entities`/`_norm` 逐对重复计算（无记忆化）。cProfile：`_event_type` 310,998 次、`_entities` 441,252 次、`re.sub` 933,805 次（n=400）。
++- **影响面**：`p2/p2_intelligence.py` 在 `daily-collect.yml` + `test.yml` 均被调用 → CI 该步随 data.json 增长二次变慢（data.json 当前 1634、非滚动窗口，长期累积）。
+ - **状态**：✅ **已优化并收口**（X2 全部 Sprint 收口后的横切独立项，2026-09-03）。
+-  - **第二根因（本次新发现）**：`_resolve_canonical_event_id`（`intelligence.py:281`）对每个 event 都调用 `event_registry.load_registry()` → 后者每次完整读盘 + JSON 解析 `canonical_events.json`（110KB+），1554 events 即 1554 次全量 I/O。实测该步是 `build()` 的主要瓶颈（全量 ~152s 中约 80s，CPU 仅 5%，典型 I/O 绑定）。
++  - **第二根因（本次新发现）**：`_resolve_canonical_event_id`（`engine/intelligence.py:281`）对每个 event 都调用 `event_registry.load_registry()` → 后者每次完整读盘 + JSON 解析 `canonical_events.json`（110KB+），1554 events 即 1554 次全量 I/O。实测该步是 `build()` 的主要瓶颈（全量 ~152s 中约 80s，CPU 仅 5%，典型 I/O 绑定）。
+   - **修复**：① `_entities`/`_event_type`/`_timestamp`/`_norm`/`_tokens` 全部记忆化（str 入参按值缓存；dict 入参按 `id()` 缓存并**持有强引用**防 id 复用 + `hit[0] is item` 身份校验）；② 新增 `_canonical_registry()` 单次构建复用 registry；③ 全部缓存由新增 `clear_memo()` 在 `build()` 入口统一重置，杜绝跨构建状态污染与陈旧 registry。
+   - **实测提速**：`_cluster` 73.2s → **2.56s**；`build()` 全量 152s → **2.97s**（**≈51×**，且由 I/O 绑定（5% CPU）转为计算绑定（94% CPU））。
+-  - **确定性证明（字节级）**：冻结 `datetime.now()` 后，优化前后两次 `build()` 输出 **sha1 完全相同**（`fd85a04f…`，`cmp` 字节一致）；未冻结时 1554 个 event 逐字段全等，唯一差异为 `radar.entity_radar["am best"].weighted_activity` 1113↔1114——经定位系 `radar.py:39` 用 `datetime.now()` 计算时间衰减 recency 的**既有设计**（两次构建相隔数分钟的自然漂移），与本次优化无关。
++  - **确定性证明（字节级）**：冻结 `datetime.now()` 后，优化前后两次 `build()` 输出 **sha1 完全相同**（`fd85a04f…`，`cmp` 字节一致）；未冻结时 1554 个 event 逐字段全等，唯一差异为 `radar.entity_radar["am best"].weighted_activity` 1113↔1114——经定位系 `engine/radar.py:39` 用 `datetime.now()` 计算时间衰减 recency 的**既有设计**（两次构建相隔数分钟的自然漂移），与本次优化无关。
+ - **纪律约束（已满足）**：行为保持确定性——优化后 `intelligence.json` 关键字段与现状完全对齐（回归测试 `test_intelligence*` 覆盖，并新增 `TestPerfMemoization` 5 项守卫三条不变式：去重生效 / 语义透明 / 可清空）。严禁为提速改变事件合并/评分结果——本次未改动任何评分或合并逻辑。
+ - **遗留说明**：O(n²) 的**成对比较次数**本身未消除（仅消除了每对内部的重复计算）。记忆化后全量已降至 ~3s，二次增长的长期风险已大幅后移；若 data.json 再增长一个数量级，可再引入分桶/阻断（如按 entity anchor 或时间窗分桶）进一步降比较次数，届时需重跑本节的字节级确定性校验。
+ 
+@@ -179,24 +179,24 @@ Event OS 核心主链 60 → **目标 80（三周后）**，不写 95；Second B
+ | E1/E2/E3 | 保持（E2 扩 acted_at） |
+ 
+ ### 9.10 Sprint 1 & 2 & 3 进度（当前：✅ Sprint 1 / Sprint 2 / Sprint 3 均已收口）
+-- ✅ `event_registry.py` er-v1.1：CANONICALIZE_POLICY / event_type_domain / may_auto_merge / should_merge / validate_against_annotations / split 人工门；build 记录 domain+key_entity（向后兼容 X1 的 by_event_id/count）。
++- ✅ `core/event_registry.py` er-v1.1：CANONICALIZE_POLICY / event_type_domain / may_auto_merge / should_merge / validate_against_annotations / split 人工门；build 记录 domain+key_entity（向后兼容 X1 的 by_event_id/count）。
+ - ✅ `canonical_annotation_set.json`：30 条标注（必合/必拆/alias-only/跨类型/缺类型），质量门基线。
+ - ✅ `tests/test_canonical_annotations.py`：12 项（策略 / should_merge / 30 标注门 / split 人工门 / build 向后兼容），全绿。
+ - ✅ `canonical_events.json` 重建为 er-v1.1（141 canonical，domain/key_entity 增补，by_event_id/count 不变）。
+-- ✅ **S2 分区解析接入**（`identity_resolver.py` ir-v1.1）：partition_classify / resolve_with_partition / 跨 domain 合并门（应各自为 CE，不伪造跨类合并）/ generic_entities_only 进复核不进 CE / build_report 增 partition_stats + generic_review；`tests/test_identity_resolver.py` 扩至 15 项；`resolver_report.json` 重建（partition：acquisition=4 / regulatory=28 / other=109；candidate_merges=7）。
+-- ✅ **事件详情页露出 `CE_xxxx`**：`intelligence.py` build 为每个 event 解析并附带 `canonical_event_id`（单一事实源，失败回退 None 不伪造）；`intelligence.html` 详情头部 `⌖ CE_xxxx` 徽标（ED-1 白名单追加 `canonical_event_id`，契约仍全绿）；`event-intelligence.html` 详情补 `Canonical Event: ⌖ …`；`intelligence.json` 重建（1554 events 注入 canonical_event_id）。
+-- ✅ **KG 节点引用 canonical_event_id**：`knowledge_graph.py` build 解析 event_id→CE，Event 节点以 canonical_event_id 为 key（同 CE 多源坍缩为单节点）、节点携带 canonical_event_id；不可解析者回退 event_id 不伪造；`stats.canonical_event_count` 统计；`tests/test_knowledge_graph.py` 扩至 11 项；`knowledge_graph.json` + `kg_viz.json` 重建（1554 Event 节点中 134 引用 CE，符合 narrow-first 覆盖预期）。
++- ✅ **S2 分区解析接入**（`core/identity_resolver.py` ir-v1.1）：partition_classify / resolve_with_partition / 跨 domain 合并门（应各自为 CE，不伪造跨类合并）/ generic_entities_only 进复核不进 CE / build_report 增 partition_stats + generic_review；`tests/test_identity_resolver.py` 扩至 15 项；`resolver_report.json` 重建（partition：acquisition=4 / regulatory=28 / other=109；candidate_merges=7）。
++- ✅ **事件详情页露出 `CE_xxxx`**：`engine/intelligence.py` build 为每个 event 解析并附带 `canonical_event_id`（单一事实源，失败回退 None 不伪造）；`intelligence.html` 详情头部 `⌖ CE_xxxx` 徽标（ED-1 白名单追加 `canonical_event_id`，契约仍全绿）；`event-intelligence.html` 详情补 `Canonical Event: ⌖ …`；`intelligence.json` 重建（1554 events 注入 canonical_event_id）。
++- ✅ **KG 节点引用 canonical_event_id**：`engine/knowledge_graph.py` build 解析 event_id→CE，Event 节点以 canonical_event_id 为 key（同 CE 多源坍缩为单节点）、节点携带 canonical_event_id；不可解析者回退 event_id 不伪造；`stats.canonical_event_count` 统计；`tests/test_knowledge_graph.py` 扩至 11 项；`knowledge_graph.json` + `kg_viz.json` 重建（1554 Event 节点中 134 引用 CE，符合 narrow-first 覆盖预期）。
+ - ✅ **CI**：`test.yml` 已含 `tests.test_canonical_annotations`（Sprint 1 出口门）。
+ - ✅ **Sprint 2（§9.3）已收口**：
+-  - ✅ **S3 domain 插件（lc-v1.1）** `acquisition_lifecycle.py`：引入 `LIFECYCLE_DOMAINS` + `STAGE_DOMAINS`，`domain_of()` 优先 registry domain 再回退 claims；`derive_stage()` 派发——acquisition 走六阶段（rumor→negotiation→agreement→regulatory→closing→integration），regulatory 仅 `status`（issued/effective/revised/repealed/in_re_view）+ issued/effective 日期、stage 恒为 `n/a`，catastrophe/other stage=`n/a`；**硬约束**：regulatory/catastrophe/other 若携带 stage 直接 fail-closed（禁止默默通用化）。`build_report` 增 `domain_counts`；`validate` 增 `domain_counts` 必填 + 非 acquisition 域 stage 必须为 `n/a`。`tests/test_acquisition_lifecycle.py` 扩至 20 项（新增 `DomainPluginTests` 9 项）。`canonical_events.json`（141 CE 增补 lifecycle.domain/status/issued/effective）+ `lifecycle_report.json`（lc-v1.1，domain_counts {regulatory:28, acquisition:13, other:100, catastrophe:0}）重建。
+-  - ✅ **S4 两层准入（alert-v1.1）** `semantic_alert.py`：`ADMISSION_TIERS`（T1_system/T2_personal/T3_standard）+ `TIER_RANK` + `SUPPRESSED_BASIS={NEW_SOURCE,NEW_EVIDENCE}`；`aggregate_alerts()` 重写——delta 分支 status 变化升 T1_system 高严重度，新增 T1 standing 块（regulatory 状态 issued/effective 即使无 watch 也准入），最终 keep 循环丢弃 `basis∈SUPPRESSED_BASIS`；排序 `(TIER_RANK, SEV_RANK, _sort)` 降序，≤8 上限与封闭告警类型集保留。`build()` 增 `canonical/watch_ceids/suppress` 参数并输出 `meta.admission_counts`/`suppressed`；`validate` 强校验 `admission∈TIERS` 且 `basis∉SUPPRESSED_BASIS`。`tests/test_semantic_alert.py` 扩至 16 项（新增 `TestTwoTierAdmission` 5 项）。`p2_alerts.json` 重建（alert-v1.1，8 条全 T1_system，basis 全 delta，0 条内部信号上首页）。
++  - ✅ **S3 domain 插件（lc-v1.1）** `ingest/acquisition_lifecycle.py`：引入 `LIFECYCLE_DOMAINS` + `STAGE_DOMAINS`，`domain_of()` 优先 registry domain 再回退 claims；`derive_stage()` 派发——acquisition 走六阶段（rumor→negotiation→agreement→regulatory→closing→integration），regulatory 仅 `status`（issued/effective/revised/repealed/in_re_view）+ issued/effective 日期、stage 恒为 `n/a`，catastrophe/other stage=`n/a`；**硬约束**：regulatory/catastrophe/other 若携带 stage 直接 fail-closed（禁止默默通用化）。`build_report` 增 `domain_counts`；`validate` 增 `domain_counts` 必填 + 非 acquisition 域 stage 必须为 `n/a`。`tests/test_acquisition_lifecycle.py` 扩至 20 项（新增 `DomainPluginTests` 9 项）。`canonical_events.json`（141 CE 增补 lifecycle.domain/status/issued/effective）+ `lifecycle_report.json`（lc-v1.1，domain_counts {regulatory:28, acquisition:13, other:100, catastrophe:0}）重建。
++  - ✅ **S4 两层准入（alert-v1.1）** `engine/semantic_alert.py`：`ADMISSION_TIERS`（T1_system/T2_personal/T3_standard）+ `TIER_RANK` + `SUPPRESSED_BASIS={NEW_SOURCE,NEW_EVIDENCE}`；`aggregate_alerts()` 重写——delta 分支 status 变化升 T1_system 高严重度，新增 T1 standing 块（regulatory 状态 issued/effective 即使无 watch 也准入），最终 keep 循环丢弃 `basis∈SUPPRESSED_BASIS`；排序 `(TIER_RANK, SEV_RANK, _sort)` 降序，≤8 上限与封闭告警类型集保留。`build()` 增 `canonical/watch_ceids/suppress` 参数并输出 `meta.admission_counts`/`suppressed`；`validate` 强校验 `admission∈TIERS` 且 `basis∉SUPPRESSED_BASIS`。`tests/test_semantic_alert.py` 扩至 16 项（新增 `TestTwoTierAdmission` 5 项）。`p2_alerts.json` 重建（alert-v1.1，8 条全 T1_system，basis 全 delta，0 条内部信号上首页）。
+   - ✅ **X1 Home 改三行固定出口** `executive_home.html`：单栏三卡片（需决策←S5 `decisions_pending.json` / 语义变化←S4 `p2_alerts.json` / 复核队列←`review_queue.json`）；89 pending 留在复核队列行、明确标注"留复核页（不计入主数字）"、不进入 今日情报 主数字；KPI 条 6 列；语义变化行按 `(severity, TIER_RANK, …)` 排序并渲染 `admTag()`（系统级 T1 / 个人级 T2）。彻底剔除可视化编辑器注入的 `data-page-node-id` 噪声。契约全绿：`tests/test_x1_convergence.py`（9 项）+ `tests/test_site_pages.py`（8 项，含 `href="./review-ui.html"`）。
+ - ✅ **Sprint 3（§9.4/§9.5/§9.6/§9.7）已收口**：
+-  - ✅ **S5 Funnel 六条件硬化 + 分角色计数（funnel-v1.1）** `decision_funnel.py`：`ROLE_FROZEN=["ai","ma","regulatory","health"]` + `ROLE_LABEL` + `ROLE_KEYWORDS` + `ROLE_TOPICS`；`_role_of()` 四冻结角色分类（other=溢出）；`_eval_six()` 逐条评估 §9.4 六条件（含条件4单源+监管/评级不得判 Decision Required 的硬约束、条件6 fail-closed 缺数据不claim）；`build()` 11 参，附件 `pending_by_role`/`decision_ready`（六条件全中与子集，当前 0 为诚实结论）/`meets_six`/`failed_conditions`/`six_detail`/`role` 到 pending 与 top_pending；`validate` 增 `role∈ROLE_LABEL` + `sum(by_role)==pending` 强校验。`tests/test_decision_funnel.py` 扩至 29 项（新增 `TestSixConditions` 5 + `TestRoleClassification` 5 + decided_from_ledger 复原）。`decisions_pending.json` 重建（funnel-v1.1，`pending_by_role {ai:9,ma:6,regulatory:22,health:0,other:52}`；`decision_required 100 = decided 11 + pending 89`；`top_pending` 12；`decision_ready 0`）。**设计纪律**：`decision_required` 仍源 Human-Review 队列（稳定非空，保"89 留复核页"），六条件仅做显式标注，不伪造门。
++  - ✅ **S5 Funnel 六条件硬化 + 分角色计数（funnel-v1.1）** `decision/decision_funnel.py`：`ROLE_FROZEN=["ai","ma","regulatory","health"]` + `ROLE_LABEL` + `ROLE_KEYWORDS` + `ROLE_TOPICS`；`_role_of()` 四冻结角色分类（other=溢出）；`_eval_six()` 逐条评估 §9.4 六条件（含条件4单源+监管/评级不得判 Decision Required 的硬约束、条件6 fail-closed 缺数据不claim）；`build()` 11 参，附件 `pending_by_role`/`decision_ready`（六条件全中与子集，当前 0 为诚实结论）/`meets_six`/`failed_conditions`/`six_detail`/`role` 到 pending 与 top_pending；`validate` 增 `role∈ROLE_LABEL` + `sum(by_role)==pending` 强校验。`tests/test_decision_funnel.py` 扩至 29 项（新增 `TestSixConditions` 5 + `TestRoleClassification` 5 + decided_from_ledger 复原）。`decisions_pending.json` 重建（funnel-v1.1，`pending_by_role {ai:9,ma:6,regulatory:22,health:0,other:52}`；`decision_required 100 = decided 11 + pending 89`；`top_pending` 12；`decision_ready 0`）。**设计纪律**：`decision_required` 仍源 Human-Review 队列（稳定非空，保"89 留复核页"），六条件仅做显式标注，不伪造门。
+   - ✅ **S6 页内 Replay 时间线（in-page，只挂钩不新增）** `intelligence.html`：详情页新增 `#replay` 节点 + `.replay-*` CSS + `renderReplay(cev)`（定义在锁定的 detail-renderer 块之外，契约不受影响）；读取 `event_replays.json.replays`，渲染 `replay_chain`/`transitions`/`why_important_today`/`next_stage_projection`，单一事实源锚点 `canonical_event_id`；fail-safe 降级。`tests/test_site_pages.py` 新增 `S6ReplayWiringTests` 2 项（引用 `event_replays.json` + 定义 `renderReplay` + 产物 schema）。UI 契约 27 项全绿（event_detail_ui 7 + site_pages 10 + x1_convergence 9）。
+-  - ✅ **Second Brain FK=canonical_event_id + 角色冻结（sb-v1.1）** `second_brain.py`：`ROLE_FROZEN=("strategy","operations","risk")` 显式冻结 + `validate` 强制（角色集/顺序漂移即 fail-closed）；`build_entity_threads()` 增 `by_event_id` 入参，`_resolve_ceid()` 经 S1 Registry 把图节点 `event_id`→`canonical_event_id`（缺 registry 退化 name，不丢数据）；输出增 `role_freeze` + `sources.canonical_events.json`。`tests/test_second_brain.py` 扩至 13 项（新增 FK 解析 / 角色冻结 / canonical 必填守卫）。`second_brain.json` 重建（sb-v1.1，20 条实体时间线、53 事件锚定 cev_，3 个未入册 evt_ 如实回退）。
++  - ✅ **Second Brain FK=canonical_event_id + 角色冻结（sb-v1.1）** `engine/second_brain.py`：`ROLE_FROZEN=("strategy","operations","risk")` 显式冻结 + `validate` 强制（角色集/顺序漂移即 fail-closed）；`build_entity_threads()` 增 `by_event_id` 入参，`_resolve_ceid()` 经 S1 Registry 把图节点 `event_id`→`canonical_event_id`（缺 registry 退化 name，不丢数据）；输出增 `role_freeze` + `sources.canonical_events.json`。`tests/test_second_brain.py` 扩至 13 项（新增 FK 解析 / 角色冻结 / canonical 必填守卫）。`second_brain.json` 重建（sb-v1.1，20 条实体时间线、53 事件锚定 cev_，3 个未入册 evt_ 如实回退）。
+   - ✅ **X1 终审（89 进复核页）**：`decisions_pending.json` 三条固定出口卡契约稳定；`tests/test_x1_convergence.py`（9 项）全绿，X1 89→复核页不变、`canonical_event_id` 锚点一致。
+-  - ✅ **E3 反馈挂接 canonical_event_id（import-v1.1）** `p2_import_feedback.py`：`_resolve_ceid()` 写入时把 `event_id`→`canonical_event_id`（经 S1 Registry by_event_id）；不可解析者 fail-closed 拒绝（不静默落原始 id）；`merge_state` 去重锚点改 canonical；新增 `validate_state()` schema 守卫（写盘前 fail-closed）；`run()` 增 `--ce` 参数。`tests/test_p2_import_feedback.py` 扩至 36 项（新增 `TestCanonicalEventId` 7 + `TestLoadByEventId`）。当前 `p2_state.json` 反馈/跟踪为空，已通过 `validate_state` 校验。
++  - ✅ **E3 反馈挂接 canonical_event_id（import-v1.1）** `p2/p2_import_feedback.py`：`_resolve_ceid()` 写入时把 `event_id`→`canonical_event_id`（经 S1 Registry by_event_id）；不可解析者 fail-closed 拒绝（不静默落原始 id）；`merge_state` 去重锚点改 canonical；新增 `validate_state()` schema 守卫（写盘前 fail-closed）；`run()` 增 `--ce` 参数。`tests/test_p2_import_feedback.py` 扩至 36 项（新增 `TestCanonicalEventId` 7 + `TestLoadByEventId`）。当前 `p2_state.json` 反馈/跟踪为空，已通过 `validate_state` 校验。
+   - ✅ **质量门 + 全量快测 + 产物重建**：30 条标注质量门（`tests/test_canonical_annotations.py` 12 项）全绿；Sprint 3 全量快测通过；`decisions_pending.json`/`second_brain.json` 重建、X1 契约不变。
+   - ✅ **T1 perf 债已优化收口**（横切独立项，§8 T1）：`_cluster` 73.2s→2.56s、`build()` 全量 152s→2.97s（≈51×）；冻结时钟后前后输出字节一致（sha1 `fd85a04f…`）；新增 `TestPerfMemoization` 5 项守卫。
+   - 🟡 **横切仍遗留**：E2 决策样本 12<30（需 pipeline 累积 ≥30 才解锁偏好结论，非阻塞、靠日常流水线自然累计）。
+diff --git a/HUMAN_REVIEW.md b/HUMAN_REVIEW.md
+index ae215f0..c725801 100644
+--- a/HUMAN_REVIEW.md
++++ b/HUMAN_REVIEW.md
+@@ -11,7 +11,7 @@
+  ↓
+ Intelligence / Trust / Claims / Temporal / Decision
+  ↓
+-review.py
++review/review.py
+  ↓
+ review_queue.json
+  ↓
+@@ -19,7 +19,7 @@ review_queue.json
+  ↓
+ review_labels.json
+  ↓
+-promote_reviews.py
++review/promote_reviews.py
+  ↓
+ evaluation_cases.json
+  ↓
+@@ -28,7 +28,7 @@ CI regression gate
+ 
+ ## 复核规则
+ 
+-`review.py` 只生成队列，不改变事件、可信度或决策结论。队列按 `priority` 从高到低排序，最多保留 100 条。
++`review/review.py` 只生成队列，不改变事件、可信度或决策结论。队列按 `priority` 从高到低排序，最多保留 100 条。
+ 
+ 常见复核类型：
+ 
+@@ -50,11 +50,11 @@ CI regression gate
+ 然后执行：
+ 
+ ```bash
+-python3 promote_reviews.py
+-python3 evaluation.py
++python3 -m review.promote_reviews
++python3 -m governance.evaluation
+ ```
+ 
+-`promote_reviews.py` 会去重，并把人工结论追加到 `evaluation_cases.json`。人工纠正结果因此成为永久回归约束，而不是一次性的评论。
++`review/promote_reviews.py` 会去重，并把人工结论追加到 `evaluation_cases.json`。人工纠正结果因此成为永久回归约束，而不是一次性的评论。
+ 
+ ## 隐私边界
+ 
+diff --git a/INTELLIGENCE_CONTRACT.md b/INTELLIGENCE_CONTRACT.md
+index 373497c..772f32a 100644
+--- a/INTELLIGENCE_CONTRACT.md
++++ b/INTELLIGENCE_CONTRACT.md
+@@ -25,7 +25,7 @@ news → events → intelligence → trust → claims → temporal → decisions
+ Since version 8 every decision card carries a `context` object whose six elements are mappings of existing event signals — the pipeline never fabricates facts inside a decision card:
+ 
+ - `business_impact` — facet strengths 0–100 for `strategic` / `product` / `underwriting` / `investment` / `compliance`. A facet whose `event_type` directly hits the function equals the intelligence score; a facet activated only by signal scores is scaled at 45% and capped below primary facets.
+-- `affected_functions` — facets at or above the 28 presence threshold (same threshold as `intelligence_signal.py`), each as `{function, label, impact}`; weak-signal events fall back to the single highest facet instead of inventing functions.
++- `affected_functions` — facets at or above the 28 presence threshold (same threshold as `engine/intelligence_signal.py`), each as `{function, label, impact}`; weak-signal events fall back to the single highest facet instead of inventing functions.
+ - `potential_opportunity` / `potential_risk` — templates keyed by `event_type`, with evidence qualifiers (single source, conflict, low trust) appended to the risk list.
+ - `what_to_monitor` — inherited verbatim from `insight.what_to_watch`.
+ - `recommended_next_step` — urgency prefix + the role action, plus a human-review qualifier when `human_review_required` is true.
+@@ -37,7 +37,7 @@ Since version 8 every decision card carries a `context` object whose six element
+ `knowledge_graph.json` is a derived, provenance-first artifact built from `intelligence.json` + `claims.json`:
+ 
+ - Since version 3 every `Event` node carries `published_at`, and `stats` carries `node_types` (per-type counts) and `latest_event_at` (max event timestamp).
+-- The query layer (`kg_query.py`) is read-only: `entity_recent` anchors its 90-day window on the graph's own `latest_event_at` so answers are reproducible regardless of query time; claims without timestamps inherit the time of the event they `INVOLVES`.
++- The query layer (`engine/kg_query.py`) is read-only: `entity_recent` anchors its 90-day window on the graph's own `latest_event_at` so answers are reproducible regardless of query time; claims without timestamps inherit the time of the event they `INVOLVES`.
+ - `module_health.json` carries a `knowledge_graph` module row sourced from the graph stats; an empty graph (node or edge count 0) is `critical` with priority 100, and the daily workflow asserts `node_count > 0` before release (kg_nonempty_gate).
+ 
+ ## Lineage
+@@ -46,4 +46,4 @@ Since version 8 every decision card carries a `context` object whose six element
+ 
+ ## Compatibility policy
+ 
+-The GitHub Actions pipeline must run `contract.py` before publishing generated data. A contract validation failure blocks publication. This keeps feature work additive and prevents a new intelligence module from silently breaking older UI consumers.
++The GitHub Actions pipeline must run `core/contract.py` before publishing generated data. A contract validation failure blocks publication. This keeps feature work additive and prevents a new intelligence module from silently breaking older UI consumers.
+diff --git a/P2_ROADMAP.md b/P2_ROADMAP.md
+index ca9974c..50d656b 100644
+--- a/P2_ROADMAP.md
++++ b/P2_ROADMAP.md
+@@ -13,7 +13,7 @@ P2 turns the existing event/evidence/insight engine into a repeatable operating
+ 
+ ### 1. Daily Intelligence Brief
+ 
+-`p2_intelligence.py::daily_brief()` runs the existing intelligence engine, sorts events by a daily priority score and returns the top 20 items. Priority combines the existing intelligence score, watchlist priority boost and historical feedback.
++`p2/p2_intelligence.py::daily_brief()` runs the existing intelligence engine, sorts events by a daily priority score and returns the top 20 items. Priority combines the existing intelligence score, watchlist priority boost and historical feedback.
+ 
+ Output: `p2_daily_brief.json`.
+ 
+diff --git a/PRODUCTION_REPLAY.md b/PRODUCTION_REPLAY.md
+index 8cfff5d..47b371c 100644
+--- a/PRODUCTION_REPLAY.md
++++ b/PRODUCTION_REPLAY.md
+@@ -15,7 +15,7 @@
+ ## 运行
+ 
+ ```bash
+-python3 production_replay.py
++python3 -m governance.production_replay
+ python3 -m unittest tests/test_production_replay.py -v
+ ```
+ 
+diff --git a/README.md b/README.md
+index b07cde9..d8bc146 100644
+--- a/README.md
++++ b/README.md
+@@ -129,22 +129,25 @@ Decision
+ 
+ | 路径 | 作用 |
+ | --- | --- |
+-| `collect.py` | 日常资讯采集、过滤、评分与合并 |
+-| `collect_research.py` | 研究报告发现与门控 |
+-| `intelligence_signal.py` | 透明、可解释的 Signal Layer（原名 `signal.py`，因与 Python 标准库 `signal` 模块同名而重命名） |
+-| `intelligence.py` | Event / Evidence / Insight 核心引擎 |
++| `dag.py` | 唯一的根级脚本：35 节点流水线编排（`plan` / `run`） |
++| `core/` | 版本与契约、路径锚点、实体/事件身份、信源注册 |
++| `ingest/` | 采集、研究采集、翻译、快照、新鲜度（`ingest/collect.py` 等） |
++| `engine/` | Signal / Event / Evidence / Claim / 知识图谱引擎（`engine/intelligence.py`、`engine/intelligence_signal.py` 等） |
++| `decision/` | 角色化、advisory-only 决策支持与情景/触发器/部署风险信号 |
++| `governance/` | 质量门、评估指标、基准、模块健康、审计台账、可观测性 |
++| `review/` | 人工复核状态机与反馈归因 |
++| `p2/` | 每日情报简报 / 关注清单 / 持续监控 / 决策反馈闭环，产出 `p2_daily_brief.json` |
++| `publish/` | 发布清单、provenance、原子发布、预渲染 |
+ | `intelligence.html` | Radar / Event / Evidence / Executive 工作台 |
+-| `decision.py` | 角色化、advisory-only 决策支持 |
+-| `p2_intelligence.py` | 每日情报简报 / 关注清单 / 持续监控 / 决策反馈闭环，产出 `p2_daily_brief.json` |
+ | `benchmarks/real_v1/` | 真实语料人工标注基准（P1-4，v1.0 已锁定） |
+-| `schemas/` | Article / Claim / Evidence / Event / Decision 契约 |
+ | `benchmark/` | 事件聚类回归基线 |
+-| `evaluation_metrics.py` | 质量指标与评估门 |
+-| `audit_ledger.py` | 审计记录 |
+-| `release_manifest.py` | 发布清单与 provenance |
++| `schemas/` | Article / Claim / Evidence / Event / Decision 契约 |
+ | `tests/` | 标准库单元测试 |
+ | `.github/workflows/` | 采集、研究、测试和发布流水线 |
+ | `docs/PRODUCT_ARCHITECTURE.md` | 产品与技术架构说明 |
++| `docs/P1_LAYERING_PLAN.md` | 目录分层改造方案与执行记录 |
++
++所有 Python 模块统一用 `python3 -m <包>.<模块>` 运行；数据产物（`*.json`）仍在仓库根，与代码分层解耦。
+ 
+ ## 快速开始
+ 
+@@ -162,7 +165,7 @@ python3 -m unittest discover -s tests -v
+ 运行事件智能引擎：
+ 
+ ```bash
+-python3 intelligence.py
++python3 -m engine.intelligence
+ ```
+ 
+ 运行决策构建：由现有 decision pipeline 负责，输出始终保留人工确认边界。
+diff --git a/docs/OPTIMIZATION_ROADMAP.md b/docs/OPTIMIZATION_ROADMAP.md
+index 82a2d4f..fb15307 100644
+--- a/docs/OPTIMIZATION_ROADMAP.md
++++ b/docs/OPTIMIZATION_ROADMAP.md
+@@ -33,15 +33,15 @@ Signal → Event → Claim → Evidence → Trust → Insight → Decision → H
+ - [x] 全量测试与 Intelligence Contract 稳定通过
+ - [x] Executive Terminal 第一版：artifact + 页面 + Daily Collect 自动生成
+ - [x] Deployment Verification 最终线上回写状态全链路实测 —— `deployment_verification.json`：`status=verified`、`http_status=200`、`marker_found=true`（2026-08-28T14:12:24Z 实测，随发布链回写）
+-  - ✅ **抖动已修复（2026-08-28，方案 B）**：定时核查 `deployment-verification.yml` 曾近 6 次中 3 次失败。根因是 **marker 漂移** —— 它按自己的时钟跑，取仓库 HEAD 的 `release_marker` 比对线上，而 `release_manifest.py` 每次运行都重新盖章；落在「daily-collect 已盖章、Cloudflare 尚未发布/传播完」的窗口内就误判失败。站点本身始终 `http_status=200`。
++  - ✅ **抖动已修复（2026-08-28，方案 B）**：定时核查 `deployment-verification.yml` 曾近 6 次中 3 次失败。根因是 **marker 漂移** —— 它按自己的时钟跑，取仓库 HEAD 的 `release_marker` 比对线上，而 `publish/release_manifest.py` 每次运行都重新盖章；落在「daily-collect 已盖章、Cloudflare 尚未发布/传播完」的窗口内就误判失败。站点本身始终 `http_status=200`。
+   - **修法**：把「发布门禁」与「存活兜底」两条职责拆开——
+     - **发布门禁**在 `deploy-cloudflare.yml`：内联于 `wrangler deploy` 之后，**本就与发布对齐**，继续要求 marker 严格一致（该文件中不得出现 `DEPLOYMENT_TOLERATE_STALE`）。
+     - **存活兜底**在 `deployment-verification.yml`：保持与发布链**解耦**（不得加 `workflow_run`）——否则部署没跑时它也不跑，兜底就失效了。改为容忍"站点仍在我们发布过的旧 marker 上"：状态记 `stale`、`exit 0`；只有**站点不可达 / 内容类型异常 / 线上是未知 marker** 才判失败。
+-    - `deployment_verification.py` 新增 `known_markers` 参数与 `DEPLOYMENT_TOLERATE_STALE`，「曾经发布过」的 marker 集合由 `DEPLOYMENT_KNOWN_MARKERS`（从 `deployment_verification_history.json` 汇总）提供。
++    - `decision/deployment_verification.py` 新增 `known_markers` 参数与 `DEPLOYMENT_TOLERATE_STALE`，「曾经发布过」的 marker 集合由 `DEPLOYMENT_KNOWN_MARKERS`（从 `deployment_verification_history.json` 汇总）提供。
+   - 该架构由 `tests/test_deployment_url_contract.py` 锁定：兜底不得出现 `workflow_run:` 且必须容忍 stale；发布链不得设置 `DEPLOYMENT_TOLERATE_STALE`。
+ - [x] Release Provenance 在最新发布上出现 verified 状态 —— `release_provenance.json::deployment` 含 `status/release_match/trend.classification=recovered`（marker 漂移修复后，`release_match` 的周期性回落已消除）
+ - [x] Claims benchmark 与反证指标 —— `benchmarks/real_v1/baseline.json`：`status=validated`，21 篇真实语料 / 6 正例对 / 6 负例对 / 3 claim 用例，macro_quality=1.0
+-- [x] Knowledge Graph 第一版 —— `knowledge_graph.json` v3：9517 节点 / 12686 边，`kg_query.py` 提供实体检索、Topic×Entity 交叉、一跳邻居
++- [x] Knowledge Graph 第一版 —— `knowledge_graph.json` v3：9517 节点 / 12686 边，`engine/kg_query.py` 提供实体检索、Topic×Entity 交叉、一跳邻居
+ - [x] Executive Terminal 第二阶段：决策事项聚合、历史趋势与管理层操作闭环 —— `executive_terminal.json` v3 含 what_changed / what_is_accelerating / what_needs_attention / what_needs_human_decision；决策卡六要素 + 8 角色分发（`decision_context_coverage=1.0`）
+ 
+ ### 2026-08-28 补充：P2 闭环的两个真实缺陷（已修）
+@@ -50,7 +50,7 @@ P2「每日情报简报 → 关注清单 → 持续监控 → 决策反馈」此
+ 
+ | 缺陷 | 根因 | 影响 | 修复 |
+ |---|---|---|---|
+-| `p2_intelligence.py` 在真实数据直接崩溃 | `data.json` 顶层是 dict，P2 当 list 传入引擎，`_cluster()` 遍历出字符串 | 每日简报从未产出过 | 新增 `load_news()` 统一取 `data["news"]` |
++| `p2/p2_intelligence.py` 在真实数据直接崩溃 | `data.json` 顶层是 dict，P2 当 list 传入引擎，`_cluster()` 遍历出字符串 | 每日简报从未产出过 | 新增 `load_news()` 统一取 `data["news"]` |
+ | 简报排序全为 0，排序形同虚设 | 读 `event["intelligence_score"]`，实际在 `event["scores"]["intelligence_score"]` | 20 条简报优先级全 0，等于随机序 | 新增 `_intelligence_score()` 读嵌套路径 |
+ 
+ 同时把 P2 接入主流水线：`daily-collect.yml` 新增构建 + 校验步骤，`p2_daily_brief.json` 进入 audit ledger（29 stages）并加 fail-closed 非空门禁；`test_p2.py` 由 3 个合成用例扩到 8 个，新增真实数据端到端回归。
+diff --git a/docs/P1_LAYERING_PLAN.md b/docs/P1_LAYERING_PLAN.md
+new file mode 100644
+index 0000000..b7d26ee
+--- /dev/null
++++ b/docs/P1_LAYERING_PLAN.md
+@@ -0,0 +1,536 @@
++# P1 物理分层迁移清单
++
++> 状态：待评审。基线：`baseline/baseline.json`（HEAD `109e958`，1086 用例 / 1 已知失败 BL-001）。
++> 范围：**只移动 Python 模块，不改业务逻辑**。本文所有数字均由脚本对当前工作区实测得出，非估算。
++
++## 0. 结论摘要
++
++| 项 | 现状 | P1 后 |
++|---|---|---|
++| 根目录 `.py` | 89 个 | 1 个（仅 `dag.py`） |
++| Python 包 | 0 个 | 8 个（core / ingest / engine / decision / governance / review / p2 / publish） |
++| 需改 import 语句 | — | 87 处（跨包 60 / 同包 27） |
++| 需改路径锚点 | 72 处声明 + 5 处仅行内用法 | **76 个文件**已统一到 `core.paths.ROOT`（P1-1 已落地） |
++| DAG 节点命令 | 35 条 | 32 条改 `-m`，3 条仍走 `scripts/` |
++| CI 命令改动 | — | 8 个 workflow、约 40 条命令 + 4 处内联断言字符串 |
++| 数据产物 / 前端 | JSON、HTML、JS、CSS 全在根 | **零改动** |
++
++## 1. 范围与硬约束
++
++**做**：把 88 个根级模块移入 8 个包，`dag.py` 保留在根作为编排入口。
++
++**不做（P1 明确排除）**：
++
++1. **不移动任何数据产物**。`data.json`、`intelligence.json`、`schemas/`、`benchmarks/`、`snapshot/` 位置不变。这是把影响面压到最低的关键——`atomic_publish.py` 的 `PRODUCTION_ARTIFACTS`、`scripts/build_worker_dist.py` 的 `ROOT.glob("*.html")`、前端 `data-url="./data.json"` 全部无需改动。
++2. **不改任何业务逻辑、字段、版本号**。`contract.EXPECTED_VERSION`、`ARTIFACT_VERSIONS` 保持原值。
++3. **不修 BL-001**（`test_resolution_benchmark` 失败），单独 PR 处理。
++4. **不拆 `collect.py` / `intelligence.py` 内部结构**，那是 P2。
++
++**为什么产物不动**：`atomic_publish` 以仓库根为 staging 源、`wrangler` 只上传 `./dist`、前端同源加载 `./data.json`。移动产物需要同时改发布链与前端，属于 P4，不应与目录重构混在一起。
++
++## 2. 目标目录树
++
++```text
++insureai/
++├── core/                 # 契约层：版本、身份、路径（无业务依赖，禁止 import 其它包）
++│   ├── __init__.py
++│   ├── paths.py          # 【新增】唯一的仓库根锚点
++│   ├── contract.py
++│   ├── run.py
++│   ├── source_tiers.py
++│   ├── source_registry.py
++│   ├── identity_resolver.py
++│   └── event_registry.py
++├── ingest/               # 采集层：外部信源 → 原始数据
++│   ├── __init__.py
++│   ├── collect.py
++│   ├── collect_research.py
++│   ├── translate.py
++│   ├── snapshot.py
++│   ├── freshness.py
++│   └── acquisition_lifecycle.py
++├── engine/               # 引擎层：Event / Claim / Evidence / Trend / KG
++│   ├── __init__.py
++│   ├── intelligence.py
++│   ├── intelligence_signal.py
++│   ├── intelligence_shards.py
++│   ├── radar.py
++│   ├── claims.py  claims_build.py  trust.py  trust_build.py
++│   ├── temporal.py  temporal_build.py  trend_intelligence.py
++│   ├── knowledge_graph.py  kg_query.py  second_brain.py
++│   ├── scenario.py  semantic_alert.py
++├── decision/             # 决策层：advisory 输出 + 发布风险信号
++│   ├── __init__.py
++│   ├── decision.py  decision_build.py  decision_stability.py  decision_credibility.py
++│   ├── decision_outcome.py  decision_funnel.py  decision_gold.py  decision_ledger.py
++│   ├── counterfactual.py  scenario_matrix.py  scenario_evidence.py
++│   ├── action_triggers.py  execution_readiness.py  change_impact.py
++│   ├── daily_risk_radar.py  owner_risk_view.py  executive_terminal.py
++│   ├── deployment_risk.py  deployment_trend.py  deployment_verification.py
++├── governance/           # 治理层：质量门、健康度、基准、溯源
++│   ├── __init__.py
++│   ├── evaluation.py  evaluation_metrics.py  quality_registry.py
++│   ├── benchmark.py  real_data_benchmark.py  resolution_benchmark.py
++│   ├── semantic_change_benchmark.py  robust_matrix.py
++│   ├── production_quality_gate.py  production_replay.py  replay_framework.py  replay_projection.py
++│   ├── module_health.py  module_health_trend.py  trend_attribution.py
++│   ├── optimization_backlog.py  optimization_fix_verification.py
++│   ├── calibration.py  audit_ledger.py  observability.py  source_os.py
++│   ├── gold_ce_bridge.py  evidence_availability.py
++├── review/               # 人工复核闭环
++│   ├── __init__.py
++│   ├── review.py  review_state.py  review_decision_engine.py
++│   ├── review_feedback.py  review_threshold_calibration.py
++│   ├── promote_reviews.py  feedback_attribution.py
++├── p2/                   # P2 产品层：日报 / 监控 / 个人记忆
++│   ├── __init__.py
++│   ├── p2_intelligence.py  p2_monitoring.py  p2_feedback_analytics.py
++│   ├── p2_personal_memory.py  p2_import_feedback.py  personalization.py
++├── publish/              # 发布层
++│   ├── __init__.py
++│   ├── release_manifest.py  release_provenance.py  atomic_publish.py  prerender.py
++│
++├── dag.py                # 【保留根】编排入口，HERE 必须等于仓库根
++├── scripts/              # 保留（运维脚本，允许 import 上面各包）
++├── tests/                # 保留
++└── 数据产物 / 页面 / 样式  # 全部保留根目录，零改动
++```
++
++包名已核验：8 个包名均不与 `sys.stdlib_module_names` 冲突（避免重演 `signal.py` 事故）。
++
++## 3. 分层与依赖方向
++
++目标依赖方向（严格单向，实测无环）：
++
++```text
++core  ←  ingest  ←  engine  ←  decision  ←  governance  ←  review
++                     ↑                          ↑
++                    p2 ────────────────────────┘
++                     publish ←──────────────────┘（publish 可依赖 core/decision/governance）
++```
++
++实测跨包边（迁移后）：
++
++| 来源 | 目标 | 边数 |
++|---|---|---|
++| engine | core | 12 |
++| decision | core | 6 |
++| governance | core | 6 |
++| governance | engine | 15 |
++| governance | decision | 4 |
++| publish | core | 4 |
++| publish | governance | 2 |
++| publish | decision | 1 |
++| p2 | engine | 3 |
++| review | core | 2 |
++| review | governance | 2 |
++| ingest | core | 2 |
++
++### 3.1 两处必须先拆的违规边
++
++若直接按上表移动，会出现两个反向依赖，必须先在 P1-0 处理：
++
++1. **`core → decision`**：`contract.py:11` `from decision import CONTEXT_FIELDS, ROLE_ACTIONS`。
++   这两个都是纯常量（`decision.py:10` 的 `ROLE_ACTIONS` 字典、`decision.py:59` 的 `CONTEXT_FIELDS` 元组）。
++   **处置**：把两个常量迁到 `core/contract.py`，`decision.py` 改为 `from core.contract import CONTEXT_FIELDS, ROLE_ACTIONS`。
++   注意 `contract.py` 目前把 `decision_roles` 计数写进 `data_contract.counts`，迁移后行为不变。
++
++2. **`decision → governance`**：`daily_risk_radar.py:9` `from deployment_risk import build_deployment_risk`，而 `deployment_risk → deployment_trend`。
++   若把 `deployment_*` 留在 governance，会形成 `governance ↔ decision` 包级环。
++   **处置**：`deployment_risk` / `deployment_trend` / `deployment_verification` 归入 `decision/`——三者共同构成「发布风险信号链」，最终被 `daily_risk_radar` 汇总为面向人的风险雷达，与决策层同属 advisory 输出。
++   *备选*：若团队认为部署验证属运维，可改放 `governance/`，但需让 `daily_risk_radar` 改为读 `deployment_verification.json` 产物而非 import 模块——那是逻辑改动，不建议混入 P1。
++
++拆完后包级图为 DAG（已用脚本验证「无环」）。
++
++## 4. import 改写规则
++
++统一改为**绝对包路径**（不用相对导入，避免 `-m` 执行与测试导入两种上下文行为不一致）：
++
++| 原写法 | 新写法 |
++|---|---|
++| `from contract import ARTIFACT_VERSIONS` | `from core.contract import ARTIFACT_VERSIONS` |
++| `import contract` | `from core import contract` |
++| `import radar as r` | `from engine import radar as r` |
++| 同包 `from radar import build_radar` | `from engine.radar import build_radar` |
++
++即：在模块名前补包名，其余（导入的符号、别名）一律不动。
++
++### 4.1 路径锚点统一（P1-1 的核心动作）
++
++现状实测：**72 个模块**在文件顶部用 `__file__` 推导仓库根。
++
++- 50 处：`ROOT = Path(__file__).resolve().parent`
++- 22 处：`HERE = os.path.dirname(os.path.abspath(__file__))`（含 `dag.py`）
++
++另外还有 **5 个模块**没有锚点声明、只在模块级常量/函数里直接写 `Path(__file__)...`：
++`decision.py`（`CALIBRATION`）、`deployment_verification.py`（`OUTPUT`/`RELEASE_MANIFEST`）、
++`evaluation_metrics.py`（`CLAIMS_ARTIFACT`）、`source_registry.py`（`registry.yaml` 路径）、
++`scenario.py`（函数内 root）。
++这些同样会在移入子目录后静默指错，必须一并处理。
++
++这些模块一旦移入子目录，`ROOT` 就变成包目录，**所有数据读写会静默指错位置**（读不到 `data.json`、把产物写进 `engine/`）。这是本次迁移最大的隐性风险，因此单独作为第一批前置动作。
++
++新增 `core/paths.py`：
++
++```python
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++```
++
++各模块改为：
++
++```python
++from core.paths import ROOT
++```
++
++原 `HERE` 仍按字符串语义保留，避免改动 40 余处 `os.path.join(HERE, ...)` / `cwd=HERE`：
++
++```python
++from core.paths import ROOT
++HERE = str(ROOT)
++```
++
++`dag.py` 例外：它保留在根，`HERE` 本来就等于 `ROOT`，不改。
++
++### 4.2 已执行结果（P1-1）
++
++| 项 | 实际 |
++|---|---|
++| 改写文件 | **76 个**（50 个 `ROOT` 声明 + 21 个 `HERE` 声明 + 5 个仅行内用法） |
++| 行内残留替换 | 7 处 |
++| 改写后残留 `__file__` | 根级模块仅 `dag.py` 1 处（预期） |
++| 验证 | 全量 1086 用例 / 仅 BL-001 红；`dag.py plan` 35 节点无环；`scripts/validate_data.py` 通过；工作区无产物被改动 |
++
++## 5. 逐文件迁移清单
++
++说明：
++- 「import 改写」列中 `X→Y.Z` 表示把对模块 `X` 的导入改为包路径 `Y.Z`；`→.X` 表示同包内改为 `from 当前包 import X` 的绝对写法。
++- 「路径锚点」= 该文件顶部有 `__file__` 推导的 `ROOT`/`HERE`，需替换为 `from core.paths import ROOT`。
++
++| # | 模块 | 原路径 | 新路径 | import 改写 | 路径锚点 |
++|---|---|---|---|---|---|
++| 1 | `contract` | `contract.py` | `core/contract.py` | decision→**不改写，按 §3.1 拆常量** | 需改 |
++| 2 | `event_registry` | `event_registry.py` | `core/event_registry.py` | — | 需改 |
++| 3 | `identity_resolver` | `identity_resolver.py` | `core/identity_resolver.py` | event_registry→.event_registry | 需改 |
++| 4 | `run` | `run.py` | `core/run.py` | contract→.contract | 需改 |
++| 5 | `source_registry` | `source_registry.py` | `core/source_registry.py` | — | — |
++| 6 | `source_tiers` | `source_tiers.py` | `core/source_tiers.py` | contract→.contract | — |
++| 7 | `acquisition_lifecycle` | `acquisition_lifecycle.py` | `ingest/acquisition_lifecycle.py` | event_registry→core.event_registry | 需改 |
++| 8 | `collect` | `collect.py` | `ingest/collect.py` | snapshot→.snapshot<br>translate→.translate | 需改 |
++| 9 | `collect_research` | `collect_research.py` | `ingest/collect_research.py` | collect→.collect | 需改 |
++| 10 | `freshness` | `freshness.py` | `ingest/freshness.py` | — | 需改 |
++| 11 | `snapshot` | `snapshot.py` | `ingest/snapshot.py` | source_registry→core.source_registry | 需改 |
++| 12 | `translate` | `translate.py` | `ingest/translate.py` | collect→.collect | 需改 |
++| 13 | `claims` | `claims.py` | `engine/claims.py` | source_registry→core.source_registry<br>source_tiers→core.source_tiers | — |
++| 14 | `claims_build` | `claims_build.py` | `engine/claims_build.py` | claims→.claims<br>contract→core.contract | 需改 |
++| 15 | `intelligence` | `intelligence.py` | `engine/intelligence.py` | event_registry→core.event_registry<br>intelligence_signal→.intelligence_signal<br>radar→.radar<br>source_registry→core.source_registry<br>source_tiers→core.source_tiers | 需改 |
++| 16 | `intelligence_shards` | `intelligence_shards.py` | `engine/intelligence_shards.py` | — | 需改 |
++| 17 | `intelligence_signal` | `intelligence_signal.py` | `engine/intelligence_signal.py` | — | — |
++| 18 | `kg_query` | `kg_query.py` | `engine/kg_query.py` | — | 需改 |
++| 19 | `knowledge_graph` | `knowledge_graph.py` | `engine/knowledge_graph.py` | contract→core.contract<br>event_registry→core.event_registry | 需改 |
++| 20 | `radar` | `radar.py` | `engine/radar.py` | contract→core.contract | — |
++| 21 | `scenario` | `scenario.py` | `engine/scenario.py` | — | — |
++| 22 | `second_brain` | `second_brain.py` | `engine/second_brain.py` | — | 需改 |
++| 23 | `semantic_alert` | `semantic_alert.py` | `engine/semantic_alert.py` | — | 需改 |
++| 24 | `temporal` | `temporal.py` | `engine/temporal.py` | — | — |
++| 25 | `temporal_build` | `temporal_build.py` | `engine/temporal_build.py` | temporal→.temporal | 需改 |
++| 26 | `trend_intelligence` | `trend_intelligence.py` | `engine/trend_intelligence.py` | contract→core.contract<br>intelligence→.intelligence<br>radar→.radar | 需改 |
++| 27 | `trust` | `trust.py` | `engine/trust.py` | source_tiers→core.source_tiers | — |
++| 28 | `trust_build` | `trust_build.py` | `engine/trust_build.py` | claims→.claims<br>trust→.trust | 需改 |
++| 29 | `action_triggers` | `action_triggers.py` | `decision/action_triggers.py` | — | 需改 |
++| 30 | `change_impact` | `change_impact.py` | `decision/change_impact.py` | contract→core.contract | 需改 |
++| 31 | `counterfactual` | `counterfactual.py` | `decision/counterfactual.py` | decision→.decision | 需改 |
++| 32 | `daily_risk_radar` | `daily_risk_radar.py` | `decision/daily_risk_radar.py` | contract→core.contract<br>deployment_risk→.deployment_risk | 需改 |
++| 33 | `decision` | `decision.py` | `decision/decision.py` | — | — |
++| 34 | `decision_build` | `decision_build.py` | `decision/decision_build.py` | contract→core.contract<br>decision→.decision | 需改 |
++| 35 | `decision_credibility` | `decision_credibility.py` | `decision/decision_credibility.py` | contract→core.contract | 需改 |
++| 36 | `decision_funnel` | `decision_funnel.py` | `decision/decision_funnel.py` | — | 需改 |
++| 37 | `decision_gold` | `decision_gold.py` | `decision/decision_gold.py` | — | 需改 |
++| 38 | `decision_ledger` | `decision_ledger.py` | `decision/decision_ledger.py` | — | 需改 |
++| 39 | `decision_outcome` | `decision_outcome.py` | `decision/decision_outcome.py` | — | 需改 |
++| 40 | `decision_stability` | `decision_stability.py` | `decision/decision_stability.py` | contract→core.contract | 需改 |
++| 41 | `deployment_risk` | `deployment_risk.py` | `decision/deployment_risk.py` | deployment_trend→.deployment_trend | — |
++| 42 | `deployment_trend` | `deployment_trend.py` | `decision/deployment_trend.py` | — | — |
++| 43 | `deployment_verification` | `deployment_verification.py` | `decision/deployment_verification.py` | — | — |
++| 44 | `execution_readiness` | `execution_readiness.py` | `decision/execution_readiness.py` | — | 需改 |
++| 45 | `executive_terminal` | `executive_terminal.py` | `decision/executive_terminal.py` | — | 需改 |
++| 46 | `owner_risk_view` | `owner_risk_view.py` | `decision/owner_risk_view.py` | contract→core.contract | 需改 |
++| 47 | `scenario_evidence` | `scenario_evidence.py` | `decision/scenario_evidence.py` | — | 需改 |
++| 48 | `scenario_matrix` | `scenario_matrix.py` | `decision/scenario_matrix.py` | — | 需改 |
++| 49 | `audit_ledger` | `audit_ledger.py` | `governance/audit_ledger.py` | contract→core.contract | 需改 |
++| 50 | `benchmark` | `benchmark.py` | `governance/benchmark.py` | claims→engine.claims<br>decision→decision.decision<br>intelligence→engine.intelligence<br>quality_registry→.quality_registry | 需改 |
++| 51 | `calibration` | `calibration.py` | `governance/calibration.py` | — | 需改 |
++| 52 | `evaluation` | `evaluation.py` | `governance/evaluation.py` | claims→engine.claims<br>decision→decision.decision<br>intelligence→engine.intelligence<br>temporal→engine.temporal | — |
++| 53 | `evaluation_metrics` | `evaluation_metrics.py` | `governance/evaluation_metrics.py` | claims→engine.claims<br>decision→decision.decision<br>intelligence→engine.intelligence<br>radar→engine.radar<br>temporal→engine.temporal<br>trend_intelligence→engine.trend_intelligence<br>trust→engine.trust | — |
++| 54 | `evidence_availability` | `evidence_availability.py` | `governance/evidence_availability.py` | — | 需改 |
++| 55 | `gold_ce_bridge` | `gold_ce_bridge.py` | `governance/gold_ce_bridge.py` | — | 需改 |
++| 56 | `module_health` | `module_health.py` | `governance/module_health.py` | contract→core.contract | 需改 |
++| 57 | `module_health_trend` | `module_health_trend.py` | `governance/module_health_trend.py` | contract→core.contract | 需改 |
++| 58 | `observability` | `observability.py` | `governance/observability.py` | — | 需改 |
++| 59 | `optimization_backlog` | `optimization_backlog.py` | `governance/optimization_backlog.py` | contract→core.contract<br>optimization_fix_verification→.optimization_fix_verification | 需改 |
++| 60 | `optimization_fix_verification` | `optimization_fix_verification.py` | `governance/optimization_fix_verification.py` | — | — |
++| 61 | `production_quality_gate` | `production_quality_gate.py` | `governance/production_quality_gate.py` | decision→decision.decision | 需改 |
++| 62 | `production_replay` | `production_replay.py` | `governance/production_replay.py` | intelligence→engine.intelligence | 需改 |
++| 63 | `quality_registry` | `quality_registry.py` | `governance/quality_registry.py` | — | 需改 |
++| 64 | `real_data_benchmark` | `real_data_benchmark.py` | `governance/real_data_benchmark.py` | claims→engine.claims<br>intelligence→engine.intelligence | 需改 |
++| 65 | `replay_framework` | `replay_framework.py` | `governance/replay_framework.py` | production_replay→.production_replay | 需改 |
++| 66 | `replay_projection` | `replay_projection.py` | `governance/replay_projection.py` | — | 需改 |
++| 67 | `resolution_benchmark` | `resolution_benchmark.py` | `governance/resolution_benchmark.py` | gold_ce_bridge→.gold_ce_bridge<br>identity_resolver→core.identity_resolver | 需改 |
++| 68 | `robust_matrix` | `robust_matrix.py` | `governance/robust_matrix.py` | — | — |
++| 69 | `semantic_change_benchmark` | `semantic_change_benchmark.py` | `governance/semantic_change_benchmark.py` | semantic_alert→engine.semantic_alert | 需改 |
++| 70 | `source_os` | `source_os.py` | `governance/source_os.py` | — | 需改 |
++| 71 | `trend_attribution` | `trend_attribution.py` | `governance/trend_attribution.py` | contract→core.contract | 需改 |
++| 72 | `feedback_attribution` | `feedback_attribution.py` | `review/feedback_attribution.py` | contract→core.contract | 需改 |
++| 73 | `promote_reviews` | `promote_reviews.py` | `review/promote_reviews.py` | — | 需改 |
++| 74 | `review` | `review.py` | `review/review.py` | contract→core.contract<br>review_state→.review_state<br>trend_attribution→governance.trend_attribution | 需改 |
++| 75 | `review_decision_engine` | `review_decision_engine.py` | `review/review_decision_engine.py` | observability→governance.observability | 需改 |
++| 76 | `review_feedback` | `review_feedback.py` | `review/review_feedback.py` | — | 需改 |
++| 77 | `review_state` | `review_state.py` | `review/review_state.py` | — | 需改 |
++| 78 | `review_threshold_calibration` | `review_threshold_calibration.py` | `review/review_threshold_calibration.py` | — | 需改 |
++| 79 | `p2_feedback_analytics` | `p2_feedback_analytics.py` | `p2/p2_feedback_analytics.py` | p2_intelligence→.p2_intelligence | 需改 |
++| 80 | `p2_import_feedback` | `p2_import_feedback.py` | `p2/p2_import_feedback.py` | — | 需改 |
++| 81 | `p2_intelligence` | `p2_intelligence.py` | `p2/p2_intelligence.py` | intelligence→engine.intelligence | 需改 |
++| 82 | `p2_monitoring` | `p2_monitoring.py` | `p2/p2_monitoring.py` | intelligence→engine.intelligence<br>p2_intelligence→.p2_intelligence | 需改 |
++| 83 | `p2_personal_memory` | `p2_personal_memory.py` | `p2/p2_personal_memory.py` | — | 需改 |
++| 84 | `personalization` | `personalization.py` | `p2/personalization.py` | — | — |
++| 85 | `atomic_publish` | `atomic_publish.py` | `publish/atomic_publish.py` | contract→core.contract<br>production_quality_gate→governance.production_quality_gate<br>run→core.run | 需改 |
++| 86 | `prerender` | `prerender.py` | `publish/prerender.py` | — | 需改 |
++| 87 | `release_manifest` | `release_manifest.py` | `publish/release_manifest.py` | contract→core.contract<br>production_quality_gate→governance.production_quality_gate | 需改 |
++| 88 | `release_provenance` | `release_provenance.py` | `publish/release_provenance.py` | contract→core.contract<br>deployment_trend→decision.deployment_trend | 需改 |
++| 89 | `dag` | `dag.py` | `dag.py`（保留根） | — | 保留 |
++
++## 6. DAG 节点改动点（`dag.py`）
++
++`dag.py` 留在根目录，`HERE` 仍等于仓库根，因此 `requires` / `produces`（都是根级 JSON 文件名）与 `--only/--from/--to/--dry-run` 参数语义**完全不变**。只需把 `cmd` 从脚本路径改为模块路径：
++
++| 步 | 节点 id | 现命令 | 新命令 |
++|---|---|---|---|
++| 1 | `intelligence` | `python3 intelligence.py` | `python3 -m engine.intelligence` |
++| 2 | `claims_build` | `python3 claims_build.py` | `python3 -m engine.claims_build` |
++| 3 | `trust_build` | `python3 trust_build.py` | `python3 -m engine.trust_build` |
++| 4 | `temporal_build` | `python3 temporal_build.py` | `python3 -m engine.temporal_build` |
++| 5 | `trend_intelligence` | `python3 trend_intelligence.py` | `python3 -m engine.trend_intelligence` |
++| 6 | `calibration` | `python3 calibration.py` | `python3 -m governance.calibration` |
++| 7 | `decision_build` | `python3 decision_build.py` | `python3 -m decision.decision_build` |
++| 8 | `decision_stability` | `python3 decision_stability.py` | `python3 -m decision.decision_stability` |
++| 9 | `decision_credibility` | `python3 decision_credibility.py` | `python3 -m decision.decision_credibility` |
++| 10 | `counterfactual` | `python3 counterfactual.py` | `python3 -m decision.counterfactual` |
++| 11 | `scenario` | `python3 scenario.py` | `python3 -m engine.scenario` |
++| 12 | `scenario_matrix` | `python3 scenario_matrix.py` | `python3 -m decision.scenario_matrix` |
++| 13 | `action_triggers` | `python3 action_triggers.py` | `python3 -m decision.action_triggers` |
++| 14 | `execution_readiness` | `python3 execution_readiness.py` | `python3 -m decision.execution_readiness` |
++| 15 | `audit_ledger` | `python3 audit_ledger.py` | `python3 -m governance.audit_ledger` |
++| 16 | `change_impact` | `python3 change_impact.py` | `python3 -m decision.change_impact` |
++| 17 | `contract` | `python3 contract.py` | `python3 -m core.contract` |
++| 18 | `shards_check` | `python3 intelligence_shards.py --check` | `python3 -m engine.intelligence_shards --check` |
++| 19 | `evaluation` | `python3 evaluation.py` | `python3 -m governance.evaluation` |
++| 20 | `quality_metrics_gate` | `python3 scripts/quality_metrics_gate.py` | `python3 scripts/quality_metrics_gate.py` |
++| 21 | `production_replay` | `python3 production_replay.py` | `python3 -m governance.production_replay` |
++| 22 | `replay_compare` | `python3 scripts/replay_compare_gate.py` | `python3 scripts/replay_compare_gate.py` |
++| 23 | `review` | `python3 review.py` | `python3 -m review.review` |
++| 24 | `feedback_attribution` | `python3 feedback_attribution.py` | `python3 -m review.feedback_attribution` |
++| 25 | `decision_ledger` | `python3 decision_ledger.py` | `python3 -m decision.decision_ledger` |
++| 26 | `knowledge_graph` | `python3 knowledge_graph.py` | `python3 -m engine.knowledge_graph` |
++| 27 | `validate_kg` | `python3 scripts/validate_knowledge_graph.py` | `python3 scripts/validate_knowledge_graph.py` |
++| 28 | `module_health` | `python3 module_health.py` | `python3 -m governance.module_health` |
++| 29 | `module_health_trend` | `python3 module_health_trend.py` | `python3 -m governance.module_health_trend` |
++| 30 | `trend_attribution` | `python3 trend_attribution.py` | `python3 -m governance.trend_attribution` |
++| 31 | `optimization_backlog` | `python3 optimization_backlog.py` | `python3 -m governance.optimization_backlog` |
++| 32 | `daily_risk_radar` | `python3 daily_risk_radar.py` | `python3 -m decision.daily_risk_radar` |
++| 33 | `owner_risk_view` | `python3 owner_risk_view.py` | `python3 -m decision.owner_risk_view` |
++| 34 | `freshness` | `python3 freshness.py` | `python3 -m ingest.freshness` |
++| 35 | `evidence_availability` | `python3 evidence_availability.py` | `python3 -m governance.evidence_availability` |
++
++要点：
++- 3 个节点仍走 `scripts/`（`quality_metrics_gate` / `replay_compare` / `validate_kg`），命令不变。
++- `shards_check` 需改为 `python3 -m engine.intelligence_shards --check`。
++- `subprocess.run(node["cmd"], shell=True, cwd=HERE)` 保持不变；`-m` 在 `cwd=仓库根` 下能正确解析包。
++
++## 7. CI 工作流改动点
++
++| 文件 | 需改 | 具体 |
++|---|---|---|
++| `daily-collect.yml` | 23 条命令 | `collect`→`-m ingest.collect`；其余 22 条按第 5 节映射（`release_manifest`/`prerender`/`atomic_publish`/`executive_terminal`/`second_brain` 等）。`dag.py run`、3 条 `scripts/*.py` 不变 |
++| `test.yml` | 5 处 | ①语法检查的 `py_compile` 清单 **70 个路径**全部改新路径；②③**内联断言字符串** `'run: python3 audit_ledger.py'`、`'python3 executive_terminal.py'`、`'run: python3 p2_intelligence.py'` 必须同步改，否则「Daily collect workflow contract」步骤失败；④`evaluation.py`；⑤`production_replay.py`；`atomic_publish.py verify` 同步 |
++| `benchmark.yml` | 1 清单 + 6 命令 | `py_compile` 15 个路径；`benchmark`/`real_data_benchmark`(×3)/`resolution_benchmark`/`semantic_change_benchmark` |
++| `intelligence-contract.yml` | 1 清单 + 2 命令 | `py_compile` 5 个路径；`intelligence.py`、`claims_build.py` |
++| `knowledge-graph.yml` | 1 命令 | `knowledge_graph.py`；2 条 `scripts/` 不变 |
++| `deploy-cloudflare.yml` | 2 命令 | `python3 intelligence_shards.py`；**注意条件式写法** `if python3 deployment_verification.py; then` 也要改 |
++| `deployment-verification.yml` | 1 命令 | 同上条件式 `if python3 deployment_verification.py; then` |
++| `deploy-pages.yml` | 1 命令 | `python3 intelligence_shards.py` |
++| `weekly-research.yml` | 1 命令 | `collect_research.py` |
++| `release-provenance.yml` / `branch-hygiene.yml` | 0 | 无直接 `.py` 调用（后者只跑 `scripts/branch_hygiene.py`） |
++
++`tests/test_module_hygiene.py::WorkflowReferenceTests` 会自动校验 workflow 引用的每个 `.py` 真实存在——**这是改漏工作流时的兜底网，务必让它先绿。**
++
++## 8. 测试改动点
++
++| 项 | 数量 / 位置 | 处理 |
++|---|---|---|
++| 测试对根级模块的 import | **148 条语句 / 108 个测试文件** | 按第 4 节规则批量加包前缀 |
++| `test_module_hygiene.py:47,55` | 硬编码 `ROOT / "intelligence_signal.py"` | 改为 `ROOT / "engine" / "intelligence_signal.py"`；`find_spec` 断言改为 `engine.intelligence_signal` |
++| `test_module_hygiene.py:19` | `SCAN_DIRS = ("", "scripts")` | 扩展为 8 个包目录，否则标准库同名守卫会漏扫新位置（守卫能力退化） |
++| `test_deployment_url_contract.py:41-47` | 断言 workflow 文本含 `"deployment_verification.py"`，并读取 `ROOT/"deployment_verification.py"` | 文本断言改为 `decision.deployment_verification`；文件路径改到 `decision/` |
++| `test_intelligence_shards.py:204` | 断言 workflow 文本含 `"intelligence_shards.py"` | 改为 `engine.intelligence_shards` |
++| `test_ci_invocation_canonical.py` | 只校验 `unittest discover tests/` 口径，且禁止 `from tests.x import` | **不受影响**，但禁止在迁移中顺手改成包化 `tests/` |
++| `tests/gold`、`spec_from_file_location` 引用（`test_gold_incremental` / `test_replay_compare_gate` / `test_source_degrade_confirm`） | 指向 `scripts/` | 不受影响（`scripts/` 不移动） |
++
++## 9. `scripts/` 与其他隐藏耦合（最容易漏的地方）
++
++| 位置 | 内容 | 处理 |
++|---|---|---|
++| `scripts/verify_full_pipeline.py` | **36 条**模块路径字符串（`[sys.executable, "intelligence.py"]` 等） | 全量改为 `["-m", "engine.intelligence"]` 形式，或改为 `["-m", "pkg.mod"]`；该脚本是 CI 端到端冒烟，漏改会直接失败 |
++| `scripts/build_worker_dist.py` | `ROOT / "intelligence_shards.py"` | 改为 `ROOT / "engine" / "intelligence_shards.py"` |
++| `scripts/replay_compare_gate.py` | `REPLAY_FRAMEWORK` 路径 + `spec_from_file_location("replay_framework", ...)` | 路径改 `governance/replay_framework.py`；`spec_from_file_location` 的 name 建议同步改 `governance.replay_framework` |
++| `scripts/evaluate_balance.py` | 字符串引用 `collect.py` | 改为 `ingest/collect.py`（CE 工具，非 CI 关键链路） |
++| `.context/compound-engineering/ce-optimize/**/evaluate_*.py` | 2 处引用 `collect.py` | 同上；不参与 CI，但会静默失效 |
++| `audit_ledger.py` 的 `STAGES` 元组 | `producer` 字段写死 `"decision_stability"` 等模块名 | 功能不受影响（字符串只入台账），建议同步为 `decision.decision_stability` 保持可读 |
++| `Makefile` | `collect: $(PY) collect.py` | 改为 `$(PY) -m ingest.collect` |
++| `README.md` / `CLAUDE.md` | 「主要目录」「关键文件与职责」「采集通道」「快速开始」中的路径与命令 | 同步更新。`CLAUDE.md` 是 Agent 上下文，若不同步会导致后续 AI 协助按旧路径操作 |
++
++已确认无需改动：`wrangler.jsonc`（只指向 `./dist`）、`.gitignore`（无 `.py` 路径规则）、`atomic_publish.PRODUCTION_ARTIFACTS`（全是根级 JSON）、`.assetsignore`。
++
++## 10. 分批执行计划
++
++| 批次 | 内容 | 影响面 | 验证 | 回滚 | 状态 |
++|---|---|---|---|---|---|
++| **P1-0** | 拆 `core→decision`：`ROLE_ACTIONS` / `CONTEXT_FIELDS` 迁到 `contract.py`，`decision.py` 反向引用 | 2 文件 | 49 个聚焦用例通过；全量仍 1086/仅 BL-001 | 单 PR revert | **已完成** |
++| **P1-1** | 建包骨架 + `core/paths.py` + **76 个文件**锚点统一（文件不移动） | 76 文件顶部 1~3 行 | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；`validate_data.py` 通过 | 纯机械替换，可整体 revert | **已完成** |
++| **P1-2** | 移动 `core/` + `ingest/`，改本批 import + 对应 DAG/CI 命令 | 12 模块 + 68 处 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；根级 `.py` 89→77 | 12 个 `git mv` 可批量 revert | **已完成** |
++| **P1-3** | 移动 `engine/` + `decision/`（含 `deployment_*` 归位） | 36 模块 + 69 文件 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；包级图无环；根级 `.py` 77→41 | 36 个 `git mv` 可批量 revert | **已完成** |
++| **P1-4** | 移动 `governance/` + `review/` + `p2/` + `publish/`，收尾 workflow / scripts / Makefile / 文档 | 40 模块 + 62 文件 import | 全量 1086/仅 BL-001；`dag.py plan` 35 无环；包级图无环；根级 `.py` 41→1 | 40 个 `git mv` 可批量 revert | **已完成** |
++
++每批次结束时必须同时满足：`find . -maxdepth 1 -name "*.py"` 只剩预期文件（防止新旧副本并存，导致 import 到旧模块却"测试仍绿"）。
++
++### 10.1 执行中发现的硬约束：包目录会遮蔽同名模块
++
++P1-1 建骨架时实测到一个必须先处理的冲突：**同目录下 `decision/` 包会优先于 `decision.py` 被导入**。
++建了空的 `decision/` 后，`from decision import CONTEXT_FIELDS` 立刻变成从空 `__init__.py` 取符号，
++`atomic_publish` 链路直接 ImportError。
++
++因此：
++
++- P1-1 **只建不与现有模块同名的包**：`core/ ingest/ engine/ governance/ p2/ publish/`。
++- `decision/` 与 `review/` **必须等到 P1-3 / P1-4 把同名模块移入的那一刻再创建**，不允许提前留空目录。
++- 该约束对 `tests/`、`scripts/` 同样成立：任何新建包名都不得与根级模块名重名。
++- 检测手段：`for p in <包名>; do [ -f "$p.py" ] && echo "冲突: $p"; done`；以及每批先跑一次 import 冒烟。
++
++### 10.2 P1-2 执行记录
++
++移动（`git mv`，保留历史）：`core/` 6 个 —— `contract`、`run`、`source_tiers`、`source_registry`、`identity_resolver`、`event_registry`；
++`ingest/` 6 个 —— `collect`、`collect_research`、`translate`、`snapshot`、`freshness`、`acquisition_lifecycle`。
++
++| 项 | 实际 |
++|---|---|
++| import 改写 | 57 个文件、68 处引用（含 `tests/` 与 `scripts/`） |
++| DAG 命令 | `contract` → `python3 -m core.contract`；`freshness` → `python3 -m ingest.freshness` |
++| 工作流 | `daily-collect`（collect / event_registry / identity_resolver / acquisition_lifecycle）、`weekly-research`、`test.yml` 与 `benchmark.yml` 的 `py_compile` 路径 |
++| 脚本与工具 | `verify_full_pipeline`（3 条）、`evaluate_balance`（`COLLECT` 路径）、CE 目录下 2 个评测脚本 + 3 个 `spec.yaml` |
++| 其他 | `Makefile` 的 `collect` / `collect-dry` |
++| 守卫增强 | `test_module_hygiene` 的 `SCAN_DIRS` 改为动态包含所有含 `__init__.py` 的包；`_workflow_python_targets` 新增 `python3 -m pkg.mod` 解析（只认本仓库包），避免改成 `-m` 后工作流引用失去校验 |
++| 验证 | 1086 用例 / 仅 BL-001；`dag.py plan` 35 无环；根级 `.py` 89 → 77；无产物被改动 |
++
++**发现（预存在行为，非本次引入）**：`ingest/collect.py` 不使用 argparse，只检查 `sys.argv` 中是否含 `--dry-run` / `--limit=N`，
++因此 `python3 -m ingest.collect --help` **不会退出，而是直接执行真实采集**。`-m` 执行与直接执行在参数语义上等价（argv 仍含相同标志），
++但排查时不要用 `--help` 做冒烟；请用 `python3 -c "import ingest.collect"` 或 `dag.py plan`。
++
++### 10.3 P1-3 执行记录
++
++移动：`engine/` 16 个、`decision/` 20 个（`deployment_risk` / `deployment_trend` / `deployment_verification` 按确认归入 `decision/`）。
++`decision/` 包在本批与 `decision.py` 迁移同一动作中创建，未出现空包窗口。
++
++| 项 | 实际 |
++|---|---|
++| import 改写 | 69 个文件 |
++| DAG 命令 | 32 条节点命令改为 `-m pkg.mod`（含 `shards_check` 的 `--check` 参数保留） |
++| 工作流 | `daily-collect` / `benchmark` / `intelligence-contract` / `knowledge-graph` / `deploy-*` / `deployment-verification` / `test.yml`（含 `py_compile` 路径与内联契约断言字符串） |
++| 路径触发 | `knowledge-graph.yml` 的 `paths:` 由 `knowledge_graph.py` 改为 `engine/knowledge_graph.py`（漏改会导致该工作流永不触发） |
++| 脚本 | `verify_full_pipeline` 32 条、`build_worker_dist` 的 `intelligence_shards.py` 路径 |
++| 前端提示 | `intelligence.html` / `executive_terminal.html` 的空状态提示改为 `python3 -m engine.intelligence` / `decision.executive_terminal` |
++| 验证 | 1086 用例 / 仅 BL-001；`dag.py plan` 35 无环；包级依赖 `decision→core 25`、`engine→core 23`、`ingest→core 8`、`root→core/engine/decision`，**无反向边、无环**；根级 `.py` 77 → 41 |
++
++**发现的漏点（已修）**：`unittest.mock.patch("模块名.属性")` 用的是**字符串**而非 import 语句，
++11 处 `patch("deployment_verification.urllib...")` 未被 import 改写覆盖，导致 10 个用例报
++`ModuleNotFoundError`。教训：迁移模块时必须同时全仓 grep `patch("<模块名>.`，这类引用编译期发现不了。
++
++### 10.4 P1-4 执行记录
++
++移动 40 个模块：`governance/` 23、`review/` 7、`p2/` 6、`publish/` 4；`review/` 包与 `review.py` 同一步迁入。
++根目录只剩 `dag.py`。
++
++| 项 | 实际 |
++|---|---|
++| import 改写 | 62 个 .py 文件 |
++| DAG | 35 节点全部为 `-m pkg.mod`（仅 3 条 `scripts/*.py` 保持脚本形式） |
++| 工作流 | `benchmark` / `daily-collect` / `test.yml` 的裸命令、`py_compile` 路径 |
++| 脚本 | `verify_full_pipeline` 17 条、`replay_compare_gate` 的 `replay_framework.py` 路径 |
++| 文档 | `README.md`（目录表重写为 8 包 + `dag.py`）、`CLAUDE.md`（关键文件路径 + 新增「代码分层」节）、`PRODUCTION_REPLAY.md` / `HUMAN_REVIEW.md` / `EVALUATION.md` 共 4 条命令 |
++| `Makefile` | 仅 `collect` / `collect-dry` 两个 python 目标，P1-2 已改完，无需再动 |
++| 验证 | 1086 用例 / 仅 BL-001；`dag.py plan` 35 无环；包级依赖与设计一致、无环；根级 `.py` 41 → 1 |
++
++**本批最大漏点：workflow 内联 python 的 import**。前几批的改写脚本只扫 `.py` 文件，
++`daily-collect.yml` / `test.yml` 里 heredoc 中的 `from p2_import_feedback import ...`（以及
++`from contract import ...`、`from second_brain import ...` 等 15 处）全部漏改。
++`test_inline_workflow_contracts` 只执行了其中一段，所以只报了 1 个失败，
++其余 14 处会在 CI 上静默炸。**结论：迁移批次的改写脚本必须覆盖 `.yml` 内联 python，且内联契约测试要尽量覆盖所有 heredoc 步骤。**
++
++**文档债已单独清理（2026-12-25）**：11 份文档、70 行叙述性旧模块名已改为包路径（`intelligence.py` → `engine/intelligence.py` 等），
++`docs/P1_LAYERING_PLAN.md` 作为迁移映射记录保持原样不退改。补充两点核实：
++
++- `run_collect.py` 正文引用实际只有 1 处（`CLAUDE.md` 的"上游旧版已归档"说明，属历史事实，保留）；
++  早前统计的"6 处"是把 `archive/` 一并计入所致。
++- 无法解析的 `.py` 引用归零：`signal.py`、`run_collect.py`、`event_lifecycle.py` 三处都是**有意保留的历史叙述**（重命名记录 / 归档说明 / 审计结论"该文件不存在"）。
++- 复用规则：替换时须排除已带目录前缀的引用（`tests/`、`scripts/`、8 个包目录），否则会二次套壳。
++
++## 10.5 P1 整体完成状态
++
++| 项 | 迁移前 | 迁移后 |
++|---|---|---|
++| 根级 `.py` | 89 | 1（`dag.py`） |
++| 包 | 0 | 8（core / ingest / engine / decision / governance / review / p2 / publish） |
++| 根级路径锚点 `Path(__file__)` | 71 处 | 0（统一 `from core.paths import ROOT`） |
++| `core → decision` 反向依赖 | 存在 | 已断开 |
++| 包级循环依赖 | — | 无 |
++| 测试 | 1086 / 1 红（BL-001） | 1086 / 1 红（BL-001，无新增） |
++| 数据产物 | 根目录 | **未动**（代码与产物解耦） |
++
++回滚方式：四个批次各自是独立的 `git mv` + import 改写集合，可按 P1-4 → P1-2 逆序单批 revert。
++
++## 11. 验收判据
++
++```bash
++python3 -m unittest discover tests/        # 1086 tests，仅 test_resolution_benchmark 1 红
++python3 dag.py plan                        # count=35, acyclic=true
++find . -maxdepth 1 -name "*.py"            # 仅 dag.py
++git grep -nE "^import (contract|intelligence|decision|claims|radar)$"   # 应为空
++python3 -m py_compile <新路径清单>          # 通过
++python3 scripts/verify_full_pipeline.py --collect-limit 3   # 端到端冒烟（需网络）
++```
++
++补充判据（结构性）：
++
++1. 8 个包的跨包依赖只允许指向"更下层"，包级图无环（可用 `dag.py` 之外的小脚本复核）。
++2. `core/` 不 import 任何其它内部包。
++3. 根目录不再出现任何业务 `.py`。
++
++## 12. 风险清单
++
++| 风险 | 后果 | 控制 |
++|---|---|---|
++| 71 处锚点漏改 | 产物写进包目录 / 读不到 `data.json`，且**不报错** | P1-1 只做这一件事；迁移后用 `ls engine/*.json` 断言无新产物 |
++| 新旧模块并存 | `import` 命中旧文件，测试假绿 | 每批 `find . -maxdepth 1 -name "*.py"` 校验 |
++| `-m` 执行与脚本执行差异 | `sys.path[0]` 由脚本目录变为 cwd | 所有 CI/dag 的 cwd 都是仓库根，已核验 |
++| 工作流内联断言字符串 | `test.yml` 的契约检查步骤红，且不是 ImportError，容易误判 | 第 7 节已列出 3 条字符串 |
++| 148 条测试 import 漏改 | 大面积 ImportError | 快速失败，易发现；建议用脚本按映射表批量替换 |
++| 包名遮蔽标准库 | 历史事故重演 | 8 个包名已核验无冲突；`test_module_hygiene` 扫描目录需同步扩展 |
++| **包目录遮蔽同名模块** | 空包抢在 `.py` 之前被导入，报 `cannot import name`（本次已实际触发） | 见 §10.1：`decision/`、`review/` 延后到模块迁入时再建；每批先跑 import 冒烟 |
++| **`mock.patch("模块名.属性")` 字符串引用** | 编译期发现不了，只在跑测试时炸（本次 P1-3 触发 10 个用例） | 每批迁移后 grep `patch("<模块名>.` 与 `find_spec("<模块名>")` |
++| **workflow `paths:` 过滤** | 改名后工作流静默不再触发（无报错） | 每批检查各 yml 的 `paths:` 是否含被移动的文件名 |
++| 与每日数据漂移交织 | 测试红分不清是迁移还是数据导致 | 迁移期间只允许出现 BL-001 一条红；其余红一律视为回归 |
++
++## 13. 已确认的三点（2026-12-24 定稿）
++
++1. **`deployment_*` 归入 `decision/`** —— 已确认，P1-3 已执行。备选方案（留 `governance/` 并让 `daily_risk_radar` 读产物）不采用。
++2. **`p2` 包名**保留原名 —— 已确认，不改 `brief` / `product`。
++3. **薄工具模块**（`robust_matrix.py`、`promote_reviews.py` 等）**全部进包** —— 已确认，无根级残留。
+diff --git a/docs/V1.5_ROADMAP.md b/docs/V1.5_ROADMAP.md
+index 3193bee..b6d2720 100644
+--- a/docs/V1.5_ROADMAP.md
++++ b/docs/V1.5_ROADMAP.md
+@@ -12,16 +12,16 @@
+ 
+ | 评估论断 | 代码事实 | 结论 |
+ |---|---|---|
+-| Claim 层是最大结构性缺口（60 分） | `claims.py::extract_claims()` 只产出 4 种机械类型（event/entities/numeric/date）；无 supporting/contradicting evidence、无 verification_status；**生产数据实测 1453 个 claim 全部 unverified，cross_checked=0**——证据匹配在真实数据上几乎不生效 | ✅ 证实，且比评估更严重 |
++| Claim 层是最大结构性缺口（60 分） | `engine/claims.py::extract_claims()` 只产出 4 种机械类型（event/entities/numeric/date）；无 supporting/contradicting evidence、无 verification_status；**生产数据实测 1453 个 claim 全部 unverified，cross_checked=0**——证据匹配在真实数据上几乎不生效 | ✅ 证实，且比评估更严重 |
+ | Evidence 只回答"来源在哪"，不回答"支持了什么" | `attach_evidence()` 是数字/实体/日期集合交集匹配，证据只记录文章元数据，无 support/conflict 方向 | ✅ 证实 |
+-| 无 Source Hierarchy | `source_authority` 是 0-100 连续值，仅进入 event 级 confidence；trust.py 与 claims.py 均不使用；无 tier 概念 | ✅ 证实 |
+-| 缺 False Split 指标 | `benchmark.py::pair_metrics()` 只有 precision/recall/false_merge_rate；fixture 无 split 标注字段 | ✅ 证实 |
+-| Radar"只是统计新闻"（70 分） | `radar.py::build_topic_trends()` 输入是**事件级**（非文章级），7 天窗口 delta 判向；缺 velocity/acceleration/persistence 与 event cluster | ⚠️ 部分修正：已是事件级，缺口在趋势动力学 |
+-| Decision Guardrail 成熟（85-90 分） | urgency=now 门禁完整（score≥82 + trust=high + accelerating + 无冲突/复核/低证据）；但 `decision_build.py` 硬编码 `role='executive'`，8 角色映射表从未分发；无 Business Impact 等决策上下文字段 | ⚠️ 部分修正：门禁成熟，缺口在角色分发与上下文 |
++| 无 Source Hierarchy | `source_authority` 是 0-100 连续值，仅进入 event 级 confidence；engine/trust.py 与 engine/claims.py 均不使用；无 tier 概念 | ✅ 证实 |
++| 缺 False Split 指标 | `governance/benchmark.py::pair_metrics()` 只有 precision/recall/false_merge_rate；fixture 无 split 标注字段 | ✅ 证实 |
++| Radar"只是统计新闻"（70 分） | `engine/radar.py::build_topic_trends()` 输入是**事件级**（非文章级），7 天窗口 delta 判向；缺 velocity/acceleration/persistence 与 event cluster | ⚠️ 部分修正：已是事件级，缺口在趋势动力学 |
++| Decision Guardrail 成熟（85-90 分） | urgency=now 门禁完整（score≥82 + trust=high + accelerating + 无冲突/复核/低证据）；但 `decision/decision_build.py` 硬编码 `role='executive'`，8 角色映射表从未分发；无 Business Impact 等决策上下文字段 | ⚠️ 部分修正：门禁成熟，缺口在角色分发与上下文 |
+ | KG 是展示非推理（65 分） | 代码支持 8 种节点（含 Claim/Evidence）与 8 种关系，但 **knowledge_graph.json 为空图**（KG workflow 的路径触发器依赖 intelligence.json/claims.json，而它们因 analyze 任务失败从未入库）；UI 只静态展示前 50 节点 | ⚠️ 修正：代码骨架已备，卡在管道断链（今日已修复） |
+ | UI 是 Dashboard 不是 Workflow（60 分） | `intelligence.html` 有 Summary/KPI/Radar/Entities/Events/Detail；Event Detail 无 Claim 级展示、无冲突证据区块；Human Review 是标签不是队列 | ✅ 证实 |
+ 
+-**核校中发现的最高优先级问题（评估未覆盖）**：daily-collect 的 analyze 任务自 8 月 21 日起**连续 22 次失败**——audit ledger 契约漂移（workflow 要求 claims.json/executive_terminal.json 入账，`audit_ledger.py` 却从未生成这两个 stage）。后果是整个情报层（intelligence.json、claims.json 等 24 个产物）停止每日发布、KG 图谱恒为空。已于 `27d9ecb` 修复，列为 **P0-0**。
++**核校中发现的最高优先级问题（评估未覆盖）**：daily-collect 的 analyze 任务自 8 月 21 日起**连续 22 次失败**——audit ledger 契约漂移（workflow 要求 claims.json/executive_terminal.json 入账，`governance/audit_ledger.py` 却从未生成这两个 stage）。后果是整个情报层（intelligence.json、claims.json 等 24 个产物）停止每日发布、KG 图谱恒为空。已于 `27d9ecb` 修复，列为 **P0-0**。
+ 
+ ---
+ 
+@@ -40,12 +40,12 @@
+ 
+ - **现状**：`27d9ecb` 修复 claims/executive_terminal 两个 audit stage；本地 CI 校验复现通过（27 stages）。
+ - **验收**：daily-collect analyze 任务连续 3 个调度周期 success；`intelligence.json`/`claims.json` 入库；KG workflow 被路径触发且 `knowledge_graph.json` 非空。
+-- **防回归**：audit ledger 覆盖测试已锁定契约（`tests/test_audit_ledger.py`）；后续新增 analyze 产物时必须同步 `audit_ledger.py::STAGES`、workflow required 集与测试三方。
++- **防回归**：audit ledger 覆盖测试已锁定契约（`tests/test_audit_ledger.py`）；后续新增 analyze 产物时必须同步 `governance/audit_ledger.py::STAGES`、workflow required 集与测试三方。
+ 
+ ### P0-1 Claim Intelligence：让 Claim 成为真正的一等对象（已完成，保持监控）
+ 
+ - **现状**：claim 只是事实片段（实体/数字/日期清单），无结构化命题；生产数据全 unverified。
+-- **落地结果**：`claims.py` 重写为命题抽取器（Claim Schema v3，含 claim_type/subject/object/value/supporting_evidence/contradicting_evidence/verification_status/first_seen）；新增 `source_tiers.py` 四级来源分层（监管→国际通讯社→行业媒体→博客）驱动 confidence 加权，单源封顶 65；claim 级冲突检测（同命题不一致值标 conflicted）并进 review_queue（`claim_conflict` reason，优先级 +40）；知识图谱新增 SUPPORTS/CONTRADICTS 边与 source_tier 元数据；UI 渲染命题类型标签、置信度与冲突计数。真实数据实测：1486 事件 → 2012 条命题（proposition_coverage 100%），cross_checked 22、conflicted 9（如 "$3.34bn vs 3.35bn" 损失金额矛盾被自动捕获），7 个冲突事件入复核队列。
++- **落地结果**：`engine/claims.py` 重写为命题抽取器（Claim Schema v3，含 claim_type/subject/object/value/supporting_evidence/contradicting_evidence/verification_status/first_seen）；新增 `core/source_tiers.py` 四级来源分层（监管→国际通讯社→行业媒体→博客）驱动 confidence 加权，单源封顶 65；claim 级冲突检测（同命题不一致值标 conflicted）并进 review_queue（`claim_conflict` reason，优先级 +40）；知识图谱新增 SUPPORTS/CONTRADICTS 边与 source_tier 元数据；UI 渲染命题类型标签、置信度与冲突计数。真实数据实测：1486 事件 → 2012 条命题（proposition_coverage 100%），cross_checked 22、conflicted 9（如 "$3.34bn vs 3.35bn" 损失金额矛盾被自动捕获），7 个冲突事件入复核队列。
+ - **Issue 拆解**：
+   - `CLAIM-1` 命题级 Claim Schema（v3）：
+ 
+@@ -65,30 +65,30 @@
+     first_seen / last_confirmed  时间线
+     ```
+ 
+-  - `CLAIM-2` 命题抽取器：基于 event_type × 模板（收购→意图/金额/范围/战略含义；监管→发布方/要求/生效时间…），改造 `claims.py::extract_claims()`；输出进 `claims.json`（version 3），`contract.py::ARTIFACT_VERSIONS` 同步。
++  - `CLAIM-2` 命题抽取器：基于 event_type × 模板（收购→意图/金额/范围/战略含义；监管→发布方/要求/生效时间…），改造 `engine/claims.py::extract_claims()`；输出进 `claims.json`（version 3），`core/contract.py::ARTIFACT_VERSIONS` 同步。
+   - `CLAIM-3` confidence 重算：现公式 `40 + 25×min(evidence_count,2) + 10×max(domains-1,0)` 忽略来源权威度且同域两文可到 90 分；改为 `来源tier加权 × 独立域数 × 支持方向`，单源封顶 65。
+-  - `CLAIM-4` 冲突检测：复用 `trust.py` 已有 numeric/entities 冲突逻辑，下沉到 claim 级——同 claim 的证据给出不一致值时标 `conflicted` 并入 review_queue。
++  - `CLAIM-4` 冲突检测：复用 `engine/trust.py` 已有 numeric/entities 冲突逻辑，下沉到 claim 级——同 claim 的证据给出不一致值时标 `conflicted` 并入 review_queue。
+ - **测试指标**：新增 `claim_proposition_coverage`（事件→命题抽取覆盖率 ≥ 0.8）；`claim_conflict_recall`（标注冲突样本召回 ≥ 0.9）。
+ - **验收**：Munich Re 收购类事件能拆出 ≥3 条独立命题（意图/金额/范围），每条带独立证据链；`claims.json` v3 通过 schema 校验并进入 audit ledger。
+ 
+ ### P0-2 Evidence Graph：从 Source List 到证据关系（已完成，保持监控）
+ 
+ - **现状**：`attach_evidence()` 集合交集匹配，证据无方向。
+-- **落地结果**：证据三向完备（`relation: support | contradict | context`，均带 `matched_span` 命中片段与 source_tier）；**匹配率根因修复**——`_infer_category` 不再盲从上游 event_type，命题模板必须有动作词佐证（话题层 capital_reinsurance 分类与命题层"融资"动作解耦，资本规模预测/定价评论不再被误套融资模板产出假命题）；`claims.json` 顶层新增生产指标 `claim_evidence_match_rate`，`evaluation_metrics.py` 新增 `production_claim_metrics()`（fail-closed：产物缺失按 0 分），CI gate 两处断言 `≥ 0.6`。真实数据实测：match_rate **76.6% → 99.9%**（unverified 471 → 2，剩余 2 条为 subject 抽取噪声且有 context 证据兜底），KG SUPPORTS 边 1591 → 2097，复核队列因误报减少从 558 精简至 192 项（claim_conflict 7 项保留）。
++- **落地结果**：证据三向完备（`relation: support | contradict | context`，均带 `matched_span` 命中片段与 source_tier）；**匹配率根因修复**——`_infer_category` 不再盲从上游 event_type，命题模板必须有动作词佐证（话题层 capital_reinsurance 分类与命题层"融资"动作解耦，资本规模预测/定价评论不再被误套融资模板产出假命题）；`claims.json` 顶层新增生产指标 `claim_evidence_match_rate`，`governance/evaluation_metrics.py` 新增 `production_claim_metrics()`（fail-closed：产物缺失按 0 分），CI gate 两处断言 `≥ 0.6`。真实数据实测：match_rate **76.6% → 99.9%**（unverified 471 → 2，剩余 2 条为 subject 抽取噪声且有 context 证据兜底），KG SUPPORTS 边 1591 → 2097，复核队列因误报减少从 558 精简至 192 项（claim_conflict 7 项保留）。
+ - **Issue 拆解**：
+-  - `EVG-1` 证据方向：evidence 记录增加 `relation: support | contradict | context` 与 `matched_span`（命中片段），改造 `claims.py::attach_evidence()` 为按 claim_type 的定向匹配（金额 claim 匹配金额上下文，而非任意数字）。
++  - `EVG-1` 证据方向：evidence 记录增加 `relation: support | contradict | context` 与 `matched_span`（命中片段），改造 `engine/claims.py::attach_evidence()` 为按 claim_type 的定向匹配（金额 claim 匹配金额上下文，而非任意数字）。
+   - `EVG-2` 匹配率修复（最痛点）：生产 1453 claim 全 unverified 说明现匹配在真实中文标题+摘要上失效。要求：中文/英文分别归一化（全半角、单位、货币符号），匹配从 title+summary 全文进行；**新增生产指标 `claim_evidence_match_rate ≥ 0.6`**，进 quality gate。
+-  - `EVG-3` KG 直连：Evidence 方向边（SUPPORTS/CONTRADICTS）已在 `knowledge_graph.py` REL_TYPES 中，打通后 KG 自动获得证据图。
++  - `EVG-3` KG 直连：Evidence 方向边（SUPPORTS/CONTRADICTS）已在 `engine/knowledge_graph.py` REL_TYPES 中，打通后 KG 自动获得证据图。
+ - **测试指标**：`claim_evidence_match_rate`（生产数据）；`single_source_false_cross_check_rate` 保持 0。
+ - **验收**：任一 Event Detail 可答"该命题有几个证据、各来自哪、有没有反方证据"。
+ 
+ ### P0-3 Source Authority Tier：来源层级制度化（已完成，保持监控）
+ 
+ - **现状**：`source_authority` 连续值，未进 trust/claim；无 tier。
+-- **落地结果**：四级层级在 `contract.py::SOURCE_TIERS` 单一定义（label/authority/trust_weight，SRC-1），`source_tiers.py` 只负责 domain/source_type → tier 映射，trust/claims/intelligence 三处共用不可漂移。**trust.py::assess() 层级加权**（SRC-2）：source_score 由最佳来源层级驱动（T1=100/T2=89/T3=75/T4=62 + 域多样性加成 ≤15），两条制度化规则——Tier1 单源保底 medium（score≥62）、无 T1/T2 来源封顶不得 high（score≤78，行业媒体互相印证不能替代一手来源）；trust 新增 `best_source_tier`/`tier_profile`，evidence 行携带 `source_tier`。**intelligence.py authority 换算**：声明值与 tier 基准 6:4 混合，生产数据无声明值时完全由 tier 驱动（此前所有来源统一默认 70）。**UI 徽章**（SRC-3）：trust-ui.js 证据列表逐条展示 T1 绿/T2 蓝/T3 灰/T4 橙徽章与事件最高来源层级。指标 `tier1_single_source_trust`/`tier3_pair_not_high` 进 `source_authority` 区块并纳入 macro_quality（12 项 → 14 项）。生产实测：tier 分布 T1×8 / T2×19 / T3×1418 / T4×41，trust 分布与升级前一致（high 0 / medium 1481 / low 5）——旧行为本就保守，新规则把"high 必须有一手或通讯社来源"从巧合变成制度。
++- **落地结果**：四级层级在 `core/contract.py::SOURCE_TIERS` 单一定义（label/authority/trust_weight，SRC-1），`core/source_tiers.py` 只负责 domain/source_type → tier 映射，trust/claims/intelligence 三处共用不可漂移。**engine/trust.py::assess() 层级加权**（SRC-2）：source_score 由最佳来源层级驱动（T1=100/T2=89/T3=75/T4=62 + 域多样性加成 ≤15），两条制度化规则——Tier1 单源保底 medium（score≥62）、无 T1/T2 来源封顶不得 high（score≤78，行业媒体互相印证不能替代一手来源）；trust 新增 `best_source_tier`/`tier_profile`，evidence 行携带 `source_tier`。**engine/intelligence.py authority 换算**：声明值与 tier 基准 6:4 混合，生产数据无声明值时完全由 tier 驱动（此前所有来源统一默认 70）。**UI 徽章**（SRC-3）：trust-ui.js 证据列表逐条展示 T1 绿/T2 蓝/T3 灰/T4 橙徽章与事件最高来源层级。指标 `tier1_single_source_trust`/`tier3_pair_not_high` 进 `source_authority` 区块并纳入 macro_quality（12 项 → 14 项）。生产实测：tier 分布 T1×8 / T2×19 / T3×1418 / T4×41，trust 分布与升级前一致（high 0 / medium 1481 / low 5）——旧行为本就保守，新规则把"high 必须有一手或通讯社来源"从巧合变成制度。
+ - **Issue 拆解**：
+-  - `SRC-1` 在 `contract.py` 定义 4 级 Tier（Tier1 监管/政府/交易所/公司公告/法院；Tier2 Reuters/Bloomberg/FT/WSJ；Tier3 行业媒体与专业研究机构；Tier4 博客/转载/聚合/社交），映射函数 domain → tier。
+-  - `SRC-2` tier 进入三处：`trust.py::assess()`（Tier1 单源可授予 medium 而非 low；两个 Tier3 来源不等于一个 Tier1+公告）、claim confidence（P0-1）、`intelligence.py` authority 换算。
++  - `SRC-1` 在 `core/contract.py` 定义 4 级 Tier（Tier1 监管/政府/交易所/公司公告/法院；Tier2 Reuters/Bloomberg/FT/WSJ；Tier3 行业媒体与专业研究机构；Tier4 博客/转载/聚合/社交），映射函数 domain → tier。
++  - `SRC-2` tier 进入三处：`engine/trust.py::assess()`（Tier1 单源可授予 medium 而非 low；两个 Tier3 来源不等于一个 Tier1+公告）、claim confidence（P0-1）、`engine/intelligence.py` authority 换算。
+   - `SRC-3` UI 徽章：Event Detail 证据列表展示 tier 徽章。
+ - **测试指标**：`tier1_single_source_trust`（Tier1 单源事件 trust ≥ medium 的正确率）；`tier3_pair_not_high`（两个 Tier3 来源不得得 high trust）。
+ - **验收**：`2 个行业媒体` 与 `监管文件+公司公告` 在 Trust/Claim confidence 上可区分。
+@@ -96,7 +96,7 @@
+ ### P0-4 False Split 指标 + 专业 Event Detail（已完成，保持监控）
+ 
+ - **现状**：无 split 检测；Event Detail 无 Claim/冲突区块。
+-- **落地结果（FS-1）**：根因在 `intelligence.py` 聚类的 anchor 冲突硬阻断——主动/被动语态使 tags 首位主实体不同（"Munich Re" vs "At-Bay"），锚点冲突即拒绝合并，同一事件被拆成多条。修复为 `anchor_conflict` 仅在**实体重叠度 < 0.5** 且 score < 0.72 时硬阻断（实体集高度重叠时允许合并），修复本身保守。fixture v2 增 `split_cases` 双用例：`event_split_001`（主动/省略/被动三种表述两两须合并）与 `event_split_guard_001`（同实体不同动作——收购 vs 合作，必须保持拆分，防矫枉过正）。`benchmark.py::split_benchmark()` 计算 `false_split_rate = fn / expected_positive`；`safety_pass` 双门禁（false_split_rate==0 且守卫用例 false_merge_rate==0）；`macro_quality` 8→9 项（阈值仍 0.95）。测试覆盖三表述合并为 1 事件（source_count=3）、守卫保持 2 事件、false_split_rate==0、9 项端到端 macro。生产实测：1486→1485 事件（合并 1 个真实拆分，其余行为不变），benchmark macro_quality=1.0 / safety_pass=true；CI benchmark.yml 汇总输出增 `event_false_split_rate`。
++- **落地结果（FS-1）**：根因在 `engine/intelligence.py` 聚类的 anchor 冲突硬阻断——主动/被动语态使 tags 首位主实体不同（"Munich Re" vs "At-Bay"），锚点冲突即拒绝合并，同一事件被拆成多条。修复为 `anchor_conflict` 仅在**实体重叠度 < 0.5** 且 score < 0.72 时硬阻断（实体集高度重叠时允许合并），修复本身保守。fixture v2 增 `split_cases` 双用例：`event_split_001`（主动/省略/被动三种表述两两须合并）与 `event_split_guard_001`（同实体不同动作——收购 vs 合作，必须保持拆分，防矫枉过正）。`governance/benchmark.py::split_benchmark()` 计算 `false_split_rate = fn / expected_positive`；`safety_pass` 双门禁（false_split_rate==0 且守卫用例 false_merge_rate==0）；`macro_quality` 8→9 项（阈值仍 0.95）。测试覆盖三表述合并为 1 事件（source_count=3）、守卫保持 2 事件、false_split_rate==0、9 项端到端 macro。生产实测：1486→1485 事件（合并 1 个真实拆分，其余行为不变），benchmark macro_quality=1.0 / safety_pass=true；CI benchmark.yml 汇总输出增 `event_false_split_rate`。
+ - **落地结果（ED-1）**：`intelligence.html` 事件详情从“元数据列表”重构为六区块决策卡片：What happened（发生了什么 + 为什么重要 + 影响谁 + Signal 条）→ 关键命题（verification_status 四态徽章：已交叉验证/单一来源/证据冲突/待验证 + 置信度 + 支持/矛盾/关联计数 + 独立域数）→ 证据（T1-T4 来源层级徽章 + 支持/矛盾方向标签 + matched_span 原文片段 + 原文链接；命题级证据按 evidence_id 去重合并，方向取最强）→ 冲突证据区（支持 span vs 矛盾 span 双栏对照 + Trust 层冲突字段）→ 建议（decision 的 action/urgency/guardrail + 依据 + 接下来关注）→ Human Review 状态（review_queue.json 的优先级/状态/原因列表，无积压时展示 advisory 边界）。页面加载 review_queue.json 作为第二 artifact；事件列表增“命题冲突”徽章。**UI 契约测试**（`tests/test_event_detail_ui.py`，7 项）：六区块顺序锁定、四态徽章/T1-T4/方向样式齐全、渲染器字段访问 ⊆ 白名单（剥离注释与展开运算符后正则提取）、白名单字段全部在合成 artifact（build + trust + claims + decisions + review_queue 全 hermetic 构造）中存在、复核区块原因来自 artifact。生产数据 node 冒烟：冲突事件/交叉验证事件/复核事件/单源事件四类均六区块完整、无注入、复核原因与 artifact 数量一致。
+ - **Issue 拆解**：
+   - `FS-1` benchmark v2 cases：fixture 增 `split_cases`（同一事件三种表述应合并）；`pair_metrics()` 增 `false_split_rate = fn_split / expected_positive`；纳入 `macro_quality`（8 项 → 9 项，阈值仍 0.95，v1 case 不动）。
+@@ -111,7 +111,7 @@
+ ### P1-1 Trend Intelligence：Radar 升级为趋势引擎（已完成，保持监控）
+ 
+ - **现状**：事件级 7d/7d delta，无动力学指标、无 event cluster。
+-- **落地结果（TRD-1/2/3）**：`radar.py` 的 `build_topic_trends` 升级——每条趋势新增动力学四指标（`velocity`=7d 环比事件数变化率、`acceleration`=velocity 相对前一窗口的变化（三窗口 0-7/7-14/14-21d）、`persistence`=从最新事件日往前连续活跃天数、`source_diversity`=7d 窗口独立域数）与 TRD-3 解释字段 `why`（四要素：independent_events/sources/days/core_entities + event_ids 可追溯列表）；direction 判定逻辑不变（回归安全）。新建 `trend_intelligence.py` 管道步骤（TRD-1）：30 天窗口内同 topic 事件复用 `intelligence._event_similarity`（单一判定口径）聚为 event cluster（代表元贪心法、相似度>=0.45、代表取组内最早事件保证稳定），产出独立工件 `radar.json`（version 2，contract.ARTIFACT_VERSIONS 单源，`build_radar` 的 version 同源读取防漂移）：topic_trends（含 cluster_ids 关联）+ event_clusters 明细（top 24 by momentum；cluster_ids 关联用全量活跃 cluster，避免 top-N 截断拉低覆盖率）。锁步更新：audit_ledger STAGES（28 stages）、daily-collect analyze 步骤/required/git add、test.yml py_compile。`evaluation_metrics.trend_metrics()` 新增三项指标（不进 macro，14 项保持）：dynamics_correctness、trend_explainability（rising 空列表不默认满分，构造真实 rising 路径）、cluster_unit_precision。hermetic 测试 `tests/test_trend_intelligence.py`（11 项）覆盖动力学数值、persistence 连续性、新主题 velocity、rising 四要素、cluster 聚/分、窗口排除、活跃关联、版本单源、工件结构、rising 全可解释。生产实测：746/746 事件入 726 cluster、177 活跃 cluster 关联 8 topic、产品创新 rising（v=0.435/a=0.583/p=11d/sd=7域，why=33 独立事件/7 来源/持续 11 天）；macro_quality=1.0、375 tests OK。
++- **落地结果（TRD-1/2/3）**：`engine/radar.py` 的 `build_topic_trends` 升级——每条趋势新增动力学四指标（`velocity`=7d 环比事件数变化率、`acceleration`=velocity 相对前一窗口的变化（三窗口 0-7/7-14/14-21d）、`persistence`=从最新事件日往前连续活跃天数、`source_diversity`=7d 窗口独立域数）与 TRD-3 解释字段 `why`（四要素：independent_events/sources/days/core_entities + event_ids 可追溯列表）；direction 判定逻辑不变（回归安全）。新建 `engine/trend_intelligence.py` 管道步骤（TRD-1）：30 天窗口内同 topic 事件复用 `intelligence._event_similarity`（单一判定口径）聚为 event cluster（代表元贪心法、相似度>=0.45、代表取组内最早事件保证稳定），产出独立工件 `radar.json`（version 2，contract.ARTIFACT_VERSIONS 单源，`build_radar` 的 version 同源读取防漂移）：topic_trends（含 cluster_ids 关联）+ event_clusters 明细（top 24 by momentum；cluster_ids 关联用全量活跃 cluster，避免 top-N 截断拉低覆盖率）。锁步更新：audit_ledger STAGES（28 stages）、daily-collect analyze 步骤/required/git add、test.yml py_compile。`evaluation_metrics.trend_metrics()` 新增三项指标（不进 macro，14 项保持）：dynamics_correctness、trend_explainability（rising 空列表不默认满分，构造真实 rising 路径）、cluster_unit_precision。hermetic 测试 `tests/test_trend_intelligence.py`（11 项）覆盖动力学数值、persistence 连续性、新主题 velocity、rising 四要素、cluster 聚/分、窗口排除、活跃关联、版本单源、工件结构、rising 全可解释。生产实测：746/746 事件入 726 cluster、177 活跃 cluster 关联 8 topic、产品创新 rising（v=0.435/a=0.583/p=11d/sd=7域，why=33 独立事件/7 来源/持续 11 天）；macro_quality=1.0、375 tests OK。
+ - **Issue 拆解**：
+   - `TRD-1` Event Cluster：topic × entities 相似的事件聚为 cluster（复用 `_event_similarity`），cluster 作为 radar 统计单元，输出 `cluster_id`。
+   - `TRD-2` 动力学指标：`velocity`（周环比事件数变化率）、`acceleration`（velocity 的变化）、`persistence`（连续活跃天数）、`source_diversity`（独立域数）；进 `radar.json`（version bump）。
+@@ -122,17 +122,17 @@
+ ### P1-2 Executive Decision Card：从"建议"到"决策上下文"（已完成，保持监控）
+ 
+ - **现状**：decision 只有 action+urgency+basis+guardrail。
+-- **落地结果（DEC-1/2）**：`decision.py` 的每张决策卡新增 `context` 六要素，全部为 event 已有信号的映射、零新事实——`business_impact`（战略/产品/核保/投资/合规五分面 0-100：event_type 直接命中该职能时=情报分，仅信号激活按 45% 折算封顶）、`affected_functions`（分面值≥28 在位，弱信号取最高分面作参照，不凭空补职能）、`potential_opportunity`/`potential_risk`（event_type 模板 + 单一来源/证据冲突/低可信度限定语）、`what_to_monitor`（继承 `insight.what_to_watch`）、`recommended_next_step`（urgency 时限前缀 + role action + 人工复核限定）。`decision_build.py` 去掉 executive 硬编码：按 `ROLE_ACTIONS` 全 8 角色生成分组工件 `decisions_by_role`（每角色 top 12），`decisions` 保留高管视角扁平列表供 review/stability/radar/counterfactual 等 15 个下游消费不破坏；`intelligence.json` version 7→8（contract.EXPECTED_VERSION 单源，decision_build 从 contract 读取）。contract.validate 校验六要素齐备与 8 角色分组；production_quality_gate 新增 decision_safety 扩展门禁（8 角色齐全 + 全角色卡 context_coverage ≥ 0.9，fail-closed）。`evaluation_metrics.decision_metrics()` 新增 `decision_context_coverage` 与 `role_lens_distinct`（同事件不同角色 action 必须不同）并进 macro_quality（14→16 项，合成数据下仍 1.0）。UI：`decision-ui.js` 加 8 角色标签页 + 六要素渲染；`intelligence.html` 事件详情建议区块渲染六要素 + 角色视角行（白名单锁步更新，artifact-grounded 由真实 builder 保障）。生产实测：1492 事件 × 8 角色 × 12 卡，decision_context_coverage=1.0；395 tests OK（18 新增）。
++- **落地结果（DEC-1/2）**：`decision/decision.py` 的每张决策卡新增 `context` 六要素，全部为 event 已有信号的映射、零新事实——`business_impact`（战略/产品/核保/投资/合规五分面 0-100：event_type 直接命中该职能时=情报分，仅信号激活按 45% 折算封顶）、`affected_functions`（分面值≥28 在位，弱信号取最高分面作参照，不凭空补职能）、`potential_opportunity`/`potential_risk`（event_type 模板 + 单一来源/证据冲突/低可信度限定语）、`what_to_monitor`（继承 `insight.what_to_watch`）、`recommended_next_step`（urgency 时限前缀 + role action + 人工复核限定）。`decision/decision_build.py` 去掉 executive 硬编码：按 `ROLE_ACTIONS` 全 8 角色生成分组工件 `decisions_by_role`（每角色 top 12），`decisions` 保留高管视角扁平列表供 review/stability/radar/counterfactual 等 15 个下游消费不破坏；`intelligence.json` version 7→8（contract.EXPECTED_VERSION 单源，decision_build 从 contract 读取）。contract.validate 校验六要素齐备与 8 角色分组；production_quality_gate 新增 decision_safety 扩展门禁（8 角色齐全 + 全角色卡 context_coverage ≥ 0.9，fail-closed）。`evaluation_metrics.decision_metrics()` 新增 `decision_context_coverage` 与 `role_lens_distinct`（同事件不同角色 action 必须不同）并进 macro_quality（14→16 项，合成数据下仍 1.0）。UI：`decision-ui.js` 加 8 角色标签页 + 六要素渲染；`intelligence.html` 事件详情建议区块渲染六要素 + 角色视角行（白名单锁步更新，artifact-grounded 由真实 builder 保障）。生产实测：1492 事件 × 8 角色 × 12 卡，decision_context_coverage=1.0；395 tests OK（18 新增）。
+ - **Issue 拆解**：
+   - `DEC-1` 决策上下文字段：`business_impact`（战略/产品/核保/投资/合规分面的影响强度 0-100）、`affected_functions`、`potential_opportunity`、`potential_risk`、`what_to_monitor`（从 `insight.what_to_watch` 继承）、`recommended_next_step`；来源全部为 event 已有信号的映射，不得凭空生成。
+-  - `DEC-2` 角色分发：`decision_build.py` 去掉 `role='executive'` 硬编码，按 `ROLE_ACTIONS` 的 8 角色生成多视角 decision（artifact 按 role 分组），UI 加角色切换。
++  - `DEC-2` 角色分发：`decision/decision_build.py` 去掉 `role='executive'` 硬编码，按 `ROLE_ACTIONS` 的 8 角色生成多视角 decision（artifact 按 role 分组），UI 加角色切换。
+ - **测试指标**：`decision_context_coverage`（高关注事件的决策卡六要素齐备率 ≥ 0.9）；角色分发回归测试。
+ - **验收**：同一事件，CEO 看到战略影响与监控点，核保看到风险暴露——数据同源、视角不同。
+ 
+ ### P1-3 Knowledge Graph：从展示到查询（已完成，保持监控）
+ 
+ - **现状**：代码骨架完整（8 节点/8 关系），断链已修复；UI 静态前 50 节点。
+-- **落地结果（KG-1/2/3）**：`knowledge_graph.py` 升 v3——Event 节点带 `published_at`，stats 新增 `node_types` 分布与 `latest_event_at`（时间窗锚点）。新增 `kg_query.py` 查询层（只读图谱不重建）：`entity_recent`（实体 → 邻接 Event/Claim，90 天窗口锚定图谱自身 `latest_event_at` 保证可复现；Claim 无时间戳时经 INVOLVES 回所属 Event 取时间）、`topic_crossover`（Topic×Entity 交叉，主体须在全部所选 Topic 上有事件）、`neighbors_of`（一跳邻居，保留方向与关系）。`knowledge-graph.html` 重写为可查询 UI：实体搜索（忽略大小写子串匹配，排除 Evidence/Event 噪声）+ 90 天时间窗开关（联动预置查询与关键节点/关系卡）+ 邻居展开（点击递归下钻）+ 两个预置查询面板（Topic 多选芯片）。`module_health.py` 新增 `knowledge_graph` 模块行：stats 注入 node/edge/event 计数与 latest_event_at，空图 → `critical` 且优先级 100（防再次静默为空）；daily-collect 执行顺序调整为 knowledge_graph → module_health（否则读到昨日图谱、漏掉当天空图故障）。kg_nonempty_gate 已在 daily-collect 内联断言（node_count>0 fail-closed）。生产实测：9251 节点/12318 边，Munich Re 90 天 10 事件 8 claims，AI×产品创新交叉 14 主体；412 tests OK（17 新增）。
++- **落地结果（KG-1/2/3）**：`engine/knowledge_graph.py` 升 v3——Event 节点带 `published_at`，stats 新增 `node_types` 分布与 `latest_event_at`（时间窗锚点）。新增 `engine/kg_query.py` 查询层（只读图谱不重建）：`entity_recent`（实体 → 邻接 Event/Claim，90 天窗口锚定图谱自身 `latest_event_at` 保证可复现；Claim 无时间戳时经 INVOLVES 回所属 Event 取时间）、`topic_crossover`（Topic×Entity 交叉，主体须在全部所选 Topic 上有事件）、`neighbors_of`（一跳邻居，保留方向与关系）。`knowledge-graph.html` 重写为可查询 UI：实体搜索（忽略大小写子串匹配，排除 Evidence/Event 噪声）+ 90 天时间窗开关（联动预置查询与关键节点/关系卡）+ 邻居展开（点击递归下钻）+ 两个预置查询面板（Topic 多选芯片）。`governance/module_health.py` 新增 `knowledge_graph` 模块行：stats 注入 node/edge/event 计数与 latest_event_at，空图 → `critical` 且优先级 100（防再次静默为空）；daily-collect 执行顺序调整为 knowledge_graph → module_health（否则读到昨日图谱、漏掉当天空图故障）。kg_nonempty_gate 已在 daily-collect 内联断言（node_count>0 fail-closed）。生产实测：9251 节点/12318 边，Munich Re 90 天 10 事件 8 claims，AI×产品创新交叉 14 主体；412 tests OK（17 新增）。
+ - **Issue 拆解**：
+   - `KG-1` 基础查询 API（纯前端亦可）：`knowledge-graph.html` 增实体搜索 + 90 天时间窗过滤 + 邻居展开。
+   - `KG-2` 预置查询：`某保险公司最近 90 天发生了什么`（实体 → 邻接 Event/Claim）、`哪些主体同时在加大 AI + 健康险布局`（Topic×Entity 交叉）。
+@@ -142,12 +142,12 @@
+ 
+ ### P1-4 真实数据标注基准（已完成，保持监控）
+ 
+-- **现状**：全部指标基于构造 fixture（且全为完美值 1.0/0.0）；三套评测（benchmark.py 8 指标 / evaluation_metrics.py 10 指标 / evaluation.py 4 case）指标集已漂移。
+-- **落地结果（BM-1/2/3）**：建成与合成 fixture 完全独立的真实语料基准 `benchmarks/real_v1/`（BM-1）：21 篇 2026 年 8 月真实公开保险新闻，覆盖并购/AI 与网络险/保险科技/再保险/监管资本/气候巨灾/渠道扩张，**只存元数据不复制正文**（`production_data_used=false`、`article_bodies_stored=false`、`gold_annotations_hand_labeled=true`）；标注集为 6 组同事件正例对 + 6 组异事件负例对 + 3 个 claim 用例，每条样本保留公开来源 URL。新增 `real_data_benchmark.py` 评估器（BM-2），把三套评测的指标口径收敛到统一注册表，实测 `macro_quality / event_precision / event_recall / claim_accuracy = 1.0`，`false_merge_rate / false_split_rate / single_source_false_cross_check_rate = 0.0`。**安全门禁独立成层**（BM-3）：`real_data_hard_safety_pass=true` 与核心 benchmark 的安全指标（`unsafe_now_rate` 等）分开判定，真实语料上的失败不得被核心集的高分补偿。`benchmarks/real_v1/baseline.json` 以 `status=validated` + `validated_commit=5d983b71` 锁定，CI（`benchmark.yml`）每次运行对拍该基线。
++- **现状**：全部指标基于构造 fixture（且全为完美值 1.0/0.0）；三套评测（governance/benchmark.py 8 指标 / governance/evaluation_metrics.py 10 指标 / governance/evaluation.py 4 case）指标集已漂移。
++- **落地结果（BM-1/2/3）**：建成与合成 fixture 完全独立的真实语料基准 `benchmarks/real_v1/`（BM-1）：21 篇 2026 年 8 月真实公开保险新闻，覆盖并购/AI 与网络险/保险科技/再保险/监管资本/气候巨灾/渠道扩张，**只存元数据不复制正文**（`production_data_used=false`、`article_bodies_stored=false`、`gold_annotations_hand_labeled=true`）；标注集为 6 组同事件正例对 + 6 组异事件负例对 + 3 个 claim 用例，每条样本保留公开来源 URL。新增 `governance/real_data_benchmark.py` 评估器（BM-2），把三套评测的指标口径收敛到统一注册表，实测 `macro_quality / event_precision / event_recall / claim_accuracy = 1.0`，`false_merge_rate / false_split_rate / single_source_false_cross_check_rate = 0.0`。**安全门禁独立成层**（BM-3）：`real_data_hard_safety_pass=true` 与核心 benchmark 的安全指标（`unsafe_now_rate` 等）分开判定，真实语料上的失败不得被核心集的高分补偿。`benchmarks/real_v1/baseline.json` 以 `status=validated` + `validated_commit=5d983b71` 锁定，CI（`benchmark.yml`）每次运行对拍该基线。
+ - **Issue 拆解**：
+   - `BM-1` 标注集：从生产数据抽样 100 events / 500 articles，人工标注同事件对/异事件对/关键 claim；存 `benchmarks/v2/`，遵守"生产数据不能直接成为 expected output，需人工审阅标注"。
+-  - `BM-2` 指标统一：三套评测收敛到单一指标注册表（`evaluation_metrics.py` 为准），`benchmark.py` 引用之，消除漂移。
+-  - `BM-3` 真实数据门禁：`production_replay.py` 从"稳定性"扩展为带标注子集的质量评分（先报告后门禁）。
++  - `BM-2` 指标统一：三套评测收敛到单一指标注册表（`governance/evaluation_metrics.py` 为准），`governance/benchmark.py` 引用之，消除漂移。
++  - `BM-3` 真实数据门禁：`governance/production_replay.py` 从"稳定性"扩展为带标注子集的质量评分（先报告后门禁）。
+ - **测试指标**：v2 集上 event precision/recall、false_merge、false_split、claim accuracy 首次有真实基线值。
+ - **验收**：算法改动可在真实分布上量化比较，而非只在小样本完美 fixture 上。
+ 
+@@ -159,12 +159,12 @@
+ |---|---|---|---|
+ | `WK-1` 每日情报驾驶舱 | 首页固定为：N 个趋势加速 / M 个待复核 / K 个高价值事件 + Radar + Executive Brief（今天最重要的 3 件事，来自 executive_terminal） | ✅ 已交付 | 用户 3 分钟内掌握当日全行业变化 |
+ | `WK-2` 复核工作流 | review_queue 从标签变队列：pending → in_review → resolved，本地状态 + 导出；Human Review 决策回流 review_labels.json（calibration 已支持消费） | ✅ 已交付 | 复核动作形成闭环并影响 calibration |
+-| `WK-3` Personalized Watchlist | personalization.py + behavior_learning.js 已有骨架，补 watchlist 持久化（本地）+ 变更提醒（关注实体有新事件时醒目标记） | ✅ 已交付并接入流水线 | 用户关注的实体有新事件时无需翻列表 |
++| `WK-3` Personalized Watchlist | p2/personalization.py + behavior_learning.js 已有骨架，补 watchlist 持久化（本地）+ 变更提醒（关注实体有新事件时醒目标记） | ✅ 已交付并接入流水线 | 用户关注的实体有新事件时无需翻列表 |
+ | `WK-4` Decision Feedback Loop | 决策建议被采纳/忽略的反馈进 feedback_attribution（模块已有），用于排序改进 | ✅ 已交付并接入流水线 | 建议排序随使用变准 |
+ 
+ ### P2 落地结果与 2026-08-28 缺陷修复
+ 
+-`WK-3` / `WK-4` 由 `p2_intelligence.py` 承载：`daily_brief()` 复用既有情报引擎，按「情报分 + 关注清单加成 + 历史反馈」计算 `daily_priority` 并取 top 20；关注清单 / 反馈 / 监控三类状态与证据分离存放（`p2_state.json`，随仓库提交以跨次运行累积）；监控以**事件**为单位而非文章，避免同一事件的新报道制造噪声。
++`WK-3` / `WK-4` 由 `p2/p2_intelligence.py` 承载：`daily_brief()` 复用既有情报引擎，按「情报分 + 关注清单加成 + 历史反馈」计算 `daily_priority` 并取 top 20；关注清单 / 反馈 / 监控三类状态与证据分离存放（`p2_state.json`，随仓库提交以跨次运行累积）；监控以**事件**为单位而非文章，避免同一事件的新报道制造噪声。
+ 
+ **但 P2 在 2026-08-28 复核前属于"纸面完成"** —— 单测全跑合成 fixture，从未在真实 `data.json` 上执行过。首次真实运行即暴露两个缺陷：
+ 
+-- 
+2.47.3
+
