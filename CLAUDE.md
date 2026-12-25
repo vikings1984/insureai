@@ -32,7 +32,8 @@
 - ❌ 禁止裸 `git push`（代理缺令牌必失败）。
 
 ## 关键文件与职责
-- `ingest/collect.py`：零依赖采集管道（6 通道见下）；决定 `data.json` 内容。
+- `ingest/collect.py`：零依赖采集管道**编排 façade**（P2 拆分后 6 条通道各居一模块，见下）；负责入册门控、合并、`source_health` 与落盘，决定 `data.json` 内容。对外模块级接口（含 `_ingest` / `fetch_*` / 门控函数）保持不变。
+- `ingest/collectors/`：6 条采集通道模块（`rss` / `inbox` / `eastmoney` / `iachina` / `sogou_news` / `wechat`）+ 共享基建 `common.py`（HTTP/清洗/时间/门控）与 `sogou.py`（Cookie 会话、结果页与跳转页解析）。依赖单向：`collect → collectors.* → common`。
 - `ingest/translate.py`：免费英译中模块（Google gtx + MyMemory 双端点回退 + SHA-1 持久缓存 `data/translation_cache.json`）。`ingest/collect.py` 采集尾部按预算（budget=40）翻译英文条目，写 `title_zh` / `summary_zh` 字段；缓存命中零请求，CI 已纳入提交。
 - `publish/prerender.py`：生成 JSON-LD / 首屏静态列表 / `sitemap.xml`。
 - `ingest/collect_research.py`：深度研究页半自动采集（零依赖，复用 `ingest/collect.py` 工具）；维护 `research.json`，每周 CI 触发。白皮书聚焦版三重门控：①机构域名白名单 `RESEARCH_DOMAINS`（媒体网站不算研究报告）②财报噪声排除 `EARNINGS_NOISE_RE` ③标题须含报告型名词（报告/白皮书/研报/展望/report/whitepaper/sigma…）；`--clean` 可清洗历史 auto 条目（curated 条目永不动）。**方向驱动补充**：每次运行统计 8 方向报告数，低于 `RESEARCH_TOPIC_MIN=3` 的方向自动触发「方向主题页 `TOPIC_SOURCES` + 搜狗定向搜索」，尾部输出方向覆盖报告，缺口提示人工经 inbox/MCP 补充。
@@ -64,6 +65,8 @@
 约定：模块运行方式统一为 `python3 -m <包>.<模块>`；所有路径锚点必须 `from core.paths import ROOT`，禁止再用 `Path(__file__).parent`（移入子包后会静默指错目录）。
 
 ## 采集通道（6 条）
+
+实现位于 `ingest/collectors/<通道>.py`，`ingest/collect.py` 只做编排与入册门控。
 1. RSS/Atom（`SOURCES`，含 insurancejournal / reinsurancene.ws / artemis.bm）
 2. 收件箱 `inbox.json`（填入真实文章链接）
 3. 东方财富搜索 API（`fetch_eastmoney()`，零依赖）

@@ -5,12 +5,17 @@ InsureAI 自动采集管道 (collect.py)
 =====================================
 零依赖（仅 Python 标准库）。让"发布资讯"的成本趋近于零。
 
-两条采集通道（任一可用即可）：
-  1) RSS/Atom 信源：在 SOURCES 中填入真实可用的订阅地址（中文保险站点多无公开 RSS，
-     故默认仅作框架；请按需替换/扩充为已验证的 Feed）。
-  2) 收件箱 ingestion：把你想收录的真实文章链接放进 inbox.json
-     （[{ "url": "...", "source_name": "...", "source_type": "..." }]），
-     管道会自动抓取标题/摘要、评分、分类、去重并合并。这是最可靠的主通道。
+自 P2 起本模块只做编排（façade）：6 条采集通道分别位于 ingest/collectors/，
+由各模块的 collect() 抓取并归一为标准条目；本模块负责入册门控、合并、
+统计与落盘，对外模块级接口（含下划线工具函数）保持与拆分前一致。
+
+六条采集通道（任一可用即可）：
+  1) RSS/Atom 信源（collectors/rss.py，SOURCES 填入真实可用的订阅地址）
+  2) 收件箱 ingestion（collectors/inbox.py，把文章链接放进 inbox.json）——最可靠主通道
+  3) 东方财富搜索 API（collectors/eastmoney.py，补齐中文内容）
+  4) 中国保险行业协会官网（collectors/iachina.py，权威一手行业源）
+  5) 搜狗资讯垂直搜索（collectors/sogou_news.py，关键词按天轮换防限流）
+  6) 搜狗微信搜索（collectors/wechat.py，公众号深度文章）
 
 流程：抓取 → 评分(0-100) → 研究主题分类 → Levenshtein 去重(相似度≥0.82) →
       增量合并(不覆盖既有精选) → 重算 days / source_health → 写回 data.json。
@@ -18,39 +23,68 @@ InsureAI 自动采集管道 (collect.py)
 容错：单个信源超时/失败不影响其他；全部失败则保留既有数据并仅刷新统计。
 
 用法：
-    python3 collect.py                # 执行采集并合并
-    python3 collect.py --dry-run      # 仅预览将新增条目，不写文件
-    python3 collect.py --limit 10     # 每个 RSS 信源最多取 10 条
+    python3 -m ingest.collect            # 执行采集并合并
+    python3 -m ingest.collect --dry-run  # 仅预览将新增条目，不写文件
+    python3 -m ingest.collect --limit=10 # 每个 RSS 信源最多取 10 条
 """
 
 import json
-import statistics
-import sys
 import os
 import re
+import statistics
+import sys
 import time
-import html
-import urllib.request
-import urllib.error
-import urllib.parse
 from datetime import datetime, timezone, timedelta
-from email.utils import parsedate_to_datetime
-from xml.etree import ElementTree as ET
 
 # ===================== 配置 =====================
 from core.paths import ROOT
+
+# P2：6 条采集通道已拆到 ingest/collectors/；此处集中导入并 re-export，
+# 保证 collect.py 对外暴露的模块级符号（含下划线工具函数）与拆分前完全一致。
+from ingest.collectors import eastmoney, iachina, inbox, rss, sogou_news, wechat
+from ingest.collectors.common import (
+    STOCK_NOISE_CONTEXT,
+    STOCK_NOISE_PRICE,
+    STOCK_NOISE_STRONG,
+    STRONG_INSURANCE_TERMS,
+    TIMEOUT,
+    UA,
+    _strip,
+    _text,
+    clean_text,
+    extract_page,
+    fetch_url,
+    is_insurance_relevant,
+    is_stock_noise,
+    to_iso,
+)
+from ingest.collectors.common import host as _host
+from ingest.collectors.eastmoney import (
+    EASTMONEY_API,
+    EASTMONEY_KEYWORDS,
+    EASTMONEY_KW_WEIGHT,
+    fetch_eastmoney,
+)
+from ingest.collectors.iachina import (
+    IACHINA_HOME,
+    IACHINA_HOST,
+    _iachina_summary,
+    fetch_iachina,
+)
+from ingest.collectors.inbox import INBOX_PATH, load_inbox, save_inbox
+from ingest.collectors.rss import SOURCES, parse_feed
+from ingest.collectors.sogou import (
+    SOGOU_UA,
+    _rotate_queries,
+    _sogou_session,
+    parse_sogou_results,
+    resolve_sogou_link,
+)
+from ingest.collectors.sogou_news import SOGOU_NEWS_QUERIES, fetch_sogou_news
+from ingest.collectors.wechat import SOGOU_WECHAT_QUERIES, fetch_wechat, parse_wechat_article
+
 HERE = str(ROOT)
 DATA_PATH = os.path.join(HERE, "data.json")
-INBOX_PATH = os.path.join(HERE, "inbox.json")
-TIMEOUT = 12
-UA = "Mozilla/5.0 (compatible; InsureAIBot/1.0; +https://github.com/vikings1984/insureai)"
-
-# 通道 1：RSS 信源（国际权威英文信源为主通道）
-SOURCES = [
-    {"name": "Insurance Journal", "type": "媒体", "authority": 84, "rss": "https://www.insurancejournal.com/feed/"},
-    {"name": "Reinsurance News", "type": "媒体", "authority": 82, "rss": "https://www.reinsurancene.ws/feed/"},
-    {"name": "Artemis (ILS)", "type": "媒体", "authority": 83, "rss": "https://www.artemis.bm/feed/"},
-]
 
 # 研究主题关键词
 RESEARCH_TOPICS = {
@@ -104,472 +138,6 @@ _RATING_TOPIC_KWS = [
     "credit rating", "issuer credit", "financial strength",
     "评级", "信用评级", "展望",
 ]
-
-# 强保险领域信号词（RSS 入册门控，剔除非保险新闻：泛事故/政务/体育等）
-# 刻意排除 policy/claim/report/data/product/digital/capital 等过于泛化的词，
-# 因为它们会误命中 "claims three lives"(船只倾覆)、"training requirement"(地方政务) 等噪声。
-STRONG_INSURANCE_TERMS = [
-    "insurance", "insurer", "insurers", "insured", "reinsurance", "reinsurer",
-    "reinsurers", "underwrit", "premium", "premiums", "annuity", "annuities",
-    "solvency", "insurtech", "parametric", "broker", "underwriter", "underwriters",
-    "actuary", "actuaries", "catastrophe", "catastrophic", "ils", "captive",
-    "treaty", "retrocession", "mga", "loss ratio", "combined ratio", "policyholder",
-    "policyholders", "bancassurance", "indemnity", "ceding", "cedent",
-    "facultative", "proportional", "excess of loss", "insurable", "broking",
-    "peril", "lapse", "subrogation", "binding authority", "insurability",
-    "保险", "再保险", "承保", "理赔", "保费", "保单", "偿付能力", "年金", "巨灾",
-    "险资", "银保", "核保", "责任险", "财险", "寿险", "健康险", "车险", "农险",
-    "投保人", "被保险人", "保险人", "精算", "经纪", "中介", "养老", "养老金",
-    "代理", "投保", "给付", "免赔", "免责", "险企", "险业", "保险业", "再保",
-    "惠民保", "参保", "保险资金", "险资", "保险科技", "智能核保", "智能理赔",
-    "互联网保险", "保险代理人", "新能源车险", "健康险", "责任险", "财产险",
-]
-
-
-def is_insurance_relevant(title, summary):
-    """RSS 入册门控：标题/摘要须含强保险领域信号，否则视为噪声不入册。"""
-    text = (title + " " + summary).lower()
-    return any(t in text for t in STRONG_INSURANCE_TERMS)
-
-
-# ===================== 股市行情噪声过滤 =====================
-# 这类内容以股价涨跌 / 资金流向为主题，仅因提及"保险板块"而被采集，
-# 对保险从业者无业务参考价值，应在入册时即剔除。
-# 关键词与 evaluate_sources.py 的 STOCK_NOISE_KEYWORDS 保持同步并扩展。
-
-# 强信号：标题中出现即判定为行情噪声（无需组合）
-STOCK_NOISE_STRONG = [
-    # 板块行情
-    "板块拉升", "板块走强", "板块反弹", "板块震荡", "板块大涨", "板块下跌",
-    "板块暴涨", "板块暴跌", "板块异动", "板块飘红", "板块走低",
-    # 涨跌停
-    "涨停", "跌停",
-    # 资金流向
-    "融资客", "主力资金", "净买入", "净卖出", "净流入", "净流出",
-    # 行情收评
-    "收评", "A股收评", "A股收报",
-]
-
-# 弱信号组合：需同时命中「股价语境词」+「股市上下文词」才判定
-STOCK_NOISE_PRICE = ["涨幅", "跌幅", "涨超", "跌超", "暴涨", "暴跌", "飘红", "走低", "拉升"]
-STOCK_NOISE_CONTEXT = ["保险板块", "保险股", "保险概念", "险企个股", "创业板", "A股", "盘面"]
-
-
-def is_stock_noise(title, summary=""):
-    """检测是否为股市行情噪声。
-
-    判定逻辑：
-    1) 标题含强噪声关键词（板块行情 / 涨跌停 / 资金流向 / 收评）→ 直接判定
-    2) 标题同时含「股价语境词」和「股市上下文词」→ 判定为行情噪声
-
-    仅检查标题——行情噪声集中在标题中，避免误删摘要中提及股市的深度分析。
-    """
-    text = title or ""
-    # 强信号
-    if any(kw in text for kw in STOCK_NOISE_STRONG):
-        return True
-    # 弱信号组合
-    has_price = any(kw in text for kw in STOCK_NOISE_PRICE)
-    has_context = any(kw in text for kw in STOCK_NOISE_CONTEXT)
-    return has_price and has_context
-
-
-# ===================== 工具函数 =====================
-def fetch_url(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-        return resp.read().decode("utf-8", errors="ignore")
-
-
-def parse_feed(content):
-    items = []
-    try:
-        root = ET.fromstring(content)
-    except ET.ParseError:
-        return items
-    for it in root.iter("item"):
-        items.append({
-            "title": _text(it.find("title")),
-            "link": _text(it.find("link")),
-            "summary": _strip(_text(it.find("description")) or _text(it.find("summary"))),
-            "published": _text(it.find("pubDate")) or _text(it.find("dc:date")),
-        })
-    if not items:
-        ns = "{http://www.w3.org/2005/Atom}"
-        for en in root.iter(ns + "entry"):
-            link = ""
-            for l in en.findall(ns + "link"):
-                if l.get("href"):
-                    link = l.get("href"); break
-            items.append({
-                "title": _text(en.find(ns + "title")),
-                "link": link,
-                "summary": _strip(_text(en.find(ns + "summary"))),
-                "published": _text(en.find(ns + "updated")),
-            })
-    return items
-
-
-def _text(el):
-    if el is None or el.text is None:
-        return ""
-    return html.unescape(el.text.strip())
-
-
-def _strip(h):
-    t = re.sub(r"<[^>]+>", " ", h or "")
-    return re.sub(r"\s+", " ", html.unescape(t)).strip()[:300]
-
-
-def clean_text(t):
-    """去除 HTML 标签与多余空白，用于中文搜索结果标题/摘要清洗（不截断）。"""
-    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t or ""))).strip()
-
-
-def extract_page(url):
-    """从文章页抓取标题与摘要"""
-    html_text = fetch_url(url)
-    title = ""
-    m = re.search(r"<meta[^>]+property=[\"']og:title[\"'][^>]+content=[\"']([^\"']+)[\"']", html_text, re.I)
-    if not m:
-        m = re.search(r"<title[^>]*>(.*?)</title>", html_text, re.I | re.S)
-    if m:
-        title = html.unescape(m.group(1)).strip()
-    desc = ""
-    for pat in [r"property=[\"']og:description[\"'][^>]+content=[\"']([^\"']+)[\"']",
-                r"name=[\"']description[\"'][^>]+content=[\"']([^\"']+)[\"']"]:
-        mm = re.search(pat, html_text, re.I)
-        if mm:
-            desc = html.unescape(mm.group(1)).strip(); break
-    return title, _strip(desc) or (title[:120] if title else "")
-
-
-# ===================== 中文保险资讯源（东方财富搜索 API） =====================
-# 零额外依赖（标准库 urllib）。中文保险站点普遍无公开 RSS，故用搜索 API 补齐中文内容，
-# 解决默认英文 RSS 与中文“保险日报”标题的错位。用 is_insurance_relevant 双重门控防噪声。
-# 关键词覆盖全部 8 大研究主题 + 主要产品线，确保中文内容分类均衡、无主题盲区。
-EASTMONEY_KEYWORDS = [
-    ("保险", "industry"),
-    ("再保险", "capital_reinsurance"),
-    ("养老金融", "pension_finance"),
-    ("车险", "product_innovation"),
-    ("健康险", "product_innovation"),
-    ("保险监管", "regulation"),
-    ("保险科技", "digital_transformation"),
-    ("巨灾保险", "climate_catastrophe"),
-    ("农业保险", "industry"),                # 农险领域
-    ("保险资金", "capital_reinsurance"),     # 资管/投资维度
-    ("保险AI", "ai_intelligent"),            # AI 智能化
-    ("智能核保", "ai_intelligent"),          # AI 智能化（核保场景）
-    ("互联网保险", "channel_transformation"),# 渠道转型
-    ("保险代理人", "channel_transformation"),# 渠道转型（代理人）
-    ("惠民保", "product_innovation"),        # 产品创新（城市定制医疗险）
-    ("新能源车险", "product_innovation"),    # 产品创新（新能源车）
-    # —— 弱分类专属搜索词（claims/product 占比偏低，加权提升覆盖）——
-    ("保险理赔", "claims"),                  # 理赔实务（弱分类）
-    ("重疾险", "product_innovation"),        # 产品创新
-    ("百万医疗", "product_innovation"),       # 产品创新
-    ("养老年金", "pension_finance"),         # 养老
-    ("防癌险", "product_innovation"),         # 产品创新
-]
-
-# 分类均衡优化：弱分类(理赔/产品)搜索词加权，提升其采集覆盖（默认 per_kw=3）。
-EASTMONEY_KW_WEIGHT = {
-    "惠民保": 5, "新能源车险": 5, "保险理赔": 6, "重疾险": 5,
-    "百万医疗": 5, "养老年金": 5, "防癌险": 5,
-    "健康险": 4, "车险": 4, "养老金融": 4,
-}
-EASTMONEY_API = "https://search-api-web.eastmoney.com/search/jsonp?cb=jQuery&param="
-
-
-def fetch_eastmoney(per_kw=3):
-    """通过东方财富搜索 API 获取中文保险资讯。返回标准条目字典列表。
-    每个关键词的每页条数由 EASTMONEY_KW_WEIGHT 覆盖（弱分类加权）。"""
-    items = []
-    for kw, _hint in EASTMONEY_KEYWORDS:
-        kw_per = EASTMONEY_KW_WEIGHT.get(kw, per_kw)
-        param = json.dumps({
-            "uid": "", "keyword": kw, "type": ["cmsArticleWebOld"],
-            "client": "web", "clientType": "web", "clientVersion": "curr",
-            "param": {"cmsArticleWebOld": {"searchScope": "default", "sort": "default",
-                       "pageIndex": 1, "pageSize": kw_per, "preTag": "", "postTag": ""}}
-        }, ensure_ascii=False)
-        url = EASTMONEY_API + urllib.parse.quote(param)
-        try:
-            req = urllib.request.Request(url, headers={
-                "User-Agent": UA, "Referer": "https://search.eastmoney.com/"})
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                txt = r.read().decode("utf-8", "ignore")
-            m = re.search(r"jQuery[\w]*\((.*)\)", txt, re.S)
-            if not m:
-                continue
-            data = json.loads(m.group(1))
-            arts = data.get("result", {}).get("cmsArticleWebOld", [])
-            for a in arts:
-                title = clean_text(a.get("title", ""))
-                if not title or len(title) < 6:
-                    continue
-                content = clean_text(a.get("content", ""))
-                # 搜索召回噪声二次门控：搜索 API 会返回与关键词弱相关的结果
-                # （如「智能核保」召回「星尘智能完成股改」），须含强保险信号才入册。
-                if not is_insurance_relevant(title, content):
-                    continue
-                pub = (a.get("date", "") or "")[:10]
-                pub_iso = (pub + "T00:00:00+08:00") if pub else to_iso(None)
-                items.append({
-                    "title": title,
-                    "summary": content[:200] or title,
-                    "url": a.get("url", ""),
-                    "source_name": a.get("mediaName", "东方财富"),
-                    "source_type": "api",
-                    "authority": 82,
-                    "published_at": pub_iso,
-                    "language": "zh",
-                })
-        except Exception as e:
-            print(f"  ⚠ 东方财富搜索 '{kw}' 失败: {e}")
-    return items
-
-
-# ===================== 中文权威行业源（中国保险行业协会官网） =====================
-# 独立于东方财富的「聚合」模式，直接抓取保险行业协会官网（行业协会/监管一手信源）。
-# 标准库 urllib，零额外依赖；首页即保险资讯流，文章页 <meta description> 可作摘要。
-# 与东方财富形成「聚合媒体 + 一手行业源」的真正渠道多样化。
-IACHINA_HOME = "https://www.iachina.cn/"
-IACHINA_HOST = "https://www.iachina.cn"
-
-
-def _iachina_summary(url):
-    """抓取协会文章页 <meta name=description> 作为摘要（失败则回退空串）。"""
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": IACHINA_HOME})
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            t = r.read().decode("utf-8", "ignore")
-        m = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']+)["\']', t, re.I)
-        if m:
-            s = html.unescape(m.group(1)).strip()
-            if len(s) >= 10:
-                return s[:220]
-    except Exception:
-        pass
-    return ""
-
-
-def fetch_iachina(per_art=10):
-    """中国保险行业协会官网（权威行业源）。返回标准条目字典列表。"""
-    items = []
-    seen_paths = set()
-    try:
-        req = urllib.request.Request(IACHINA_HOME, headers={"User-Agent": UA, "Referer": IACHINA_HOME})
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            home = r.read().decode("utf-8", "ignore")
-    except Exception as e:
-        print(f"  ⚠ 中国保险行业协会首页获取失败: {e}")
-        return items
-    # 仅取官网内部 /art/ 文章链接（排除首页混入的 nfra 等外链）
-    links = re.findall(
-        r'<a[^>]+href="(?:https?://www\.iachina\.cn)?(/art/[^"]+\.html)"[^>]*>(.*?)</a>',
-        home, re.S)
-    candidates = []
-    for path, raw in links:
-        if path in seen_paths:
-            continue
-        seen_paths.add(path)
-        title = clean_text(raw)
-        if len(title) < 10:
-            continue
-        # 协会官网几乎全为保险内容，仍用强信号二次门控防菜单/导航噪声
-        if not is_insurance_relevant(title, ""):
-            continue
-        # 发布日期直接来自 URL 路径 /art/YYYY/M/D/
-        dm = re.search(r'/art/(\d{4})/(\d{1,2})/(\d{1,2})/', path)
-        pub_iso = (f"{int(dm.group(1)):04d}-{int(dm.group(2)):02d}-{int(dm.group(3)):02d}"
-                   f"T00:00:00+08:00") if dm else to_iso(None)
-        candidates.append({"title": title, "url": IACHINA_HOST + path, "published_at": pub_iso})
-    # 取前 per_art 条，抓正文摘要（按首页顺序，大致最新在前）
-    for c in candidates[:per_art]:
-        summary = _iachina_summary(c["url"]) or c["title"]
-        items.append({
-            "title": c["title"],
-            "summary": summary,
-            "url": c["url"],
-            "source_name": "中国保险行业协会",
-            "source_type": "行业协会",
-            "authority": 90,
-            "published_at": c["published_at"],
-            "language": "zh",
-        })
-    return items
-
-
-# ===================== 搜狗搜索通道（联网资讯搜索 + 微信公众号文章） =====================
-# 搜狗是唯一深度索引微信公众号文章的搜索引擎；资讯垂直频道补充聚合媒体之外的
-# 独立报道。零依赖（标准库 urllib + CookieJar 会话），国内/CI 均可达。
-# 与东方财富（聚合媒体）、协会官网（一手行业源）形成第三类「搜索引擎发现」渠道。
-# 反爬要点：搜索页与跳转页须共享 Cookie（SNUID 等）；跳转页真实 URL 由 JS 片段拼接。
-
-SOGOU_NEWS_QUERIES = [
-    "保险 监管 政策", "保险公司 产品 发布", "保险 理赔 服务",
-    "养老保险 金", "健康险 新规", "车险 改革", "再保险 巨灾", "保险科技 数字化",
-]
-SOGOU_WECHAT_QUERIES = [
-    "保险 深度 观察", "巨灾保险 试点", "养老保险 个人养老金",
-    "保险科技 人工智能", "保险 理赔 案例", "保险资管 投资",
-]
-SOGOU_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/120.0 Safari/537.36")
-
-
-def _sogou_session():
-    """带 Cookie 的会话 opener（搜索页与 /link 跳转页须共享 Cookie）。"""
-    import http.cookiejar
-    cj = http.cookiejar.CookieJar()
-    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-    opener.addheaders = [("User-Agent", SOGOU_UA), ("Accept-Language", "zh-CN,zh;q=0.9")]
-    return opener
-
-
-def parse_sogou_results(page):
-    """解析搜狗结果页 <h3><a> 标题块。返回 [(href, title)]，href 为相对 /link 跳转地址。"""
-    out = []
-    for href, inner in re.findall(
-            r'<h3[^>]*>\s*<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', page, re.S):
-        # 高亮标签替换会在中文字间引入空格，须剔除还原完整词组
-        title = re.sub(r'(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])', '',
-                       clean_text(html.unescape(inner)))
-        # 过滤空/过短与导航项
-        if len(title) >= 8 and "搜狗" not in title[:6]:
-            out.append((html.unescape(href).replace(" ", "%20"), title))
-    return out
-
-
-def resolve_sogou_link(opener, href, referer):
-    """跟随搜狗 /link 跳转页，拼接 JS 片段得到真实文章 URL。失败返回空串。"""
-    link_url = "https://weixin.sogou.com" + href if href.startswith("/") else href
-    req = urllib.request.Request(link_url, headers={"Referer": referer})
-    page = opener.open(req, timeout=TIMEOUT).read().decode("utf-8", "ignore")
-    url = "".join(re.findall(r"url \+= '([^']*)'", page))
-    return url if url.startswith("http") else ""
-
-
-def parse_wechat_article(page):
-    """解析微信公众号文章页。返回 (title, summary, account, date)。"""
-    def _og(prop):
-        m = re.search(r'property=["\']og:' + prop + r'["\'][^>]+content=["\']([^"\']+)["\']', page) or \
-            re.search(r'content=["\']([^"\']+)["\'][^>]+property=["\']og:' + prop + r'["\']', page)
-        return html.unescape(m.group(1)).strip() if m else ""
-    title = _og("title")
-    summary = _og("description")
-    m = re.search(r'id="js_name"[^>]*>\s*([^<]+?)\s*<', page)
-    account = clean_text(m.group(1)) if m else ""
-    dm = re.search(r"createTime\s*=\s*'(\d{4}-\d{2}-\d{2})", page) or \
-        re.search(r'published_time["\']\s*content=["\'](\d{4}-\d{2}-\d{2})', page)
-    date = dm.group(1) if dm else ""
-    return title, summary, account, date
-
-
-def _rotate_queries(queries, count):
-    """按天轮换查询词：每次运行只取 count 个，起点随日期偏移。
-
-    降低单次请求量（防搜狗 IP 限流），跨天自动覆盖全部关键词。
-    CI 每天 4 次运行，全部词组约 2 天轮完一遍。
-    """
-    day = time.gmtime().tm_yday
-    start = day % len(queries)
-    return (queries[start:] + queries[:start])[:count]
-
-
-def fetch_sogou_news(per_q=3):
-    """搜狗资讯垂直搜索。返回标准条目字典列表（真实源 URL，来源取域名）。"""
-    opener = _sogou_session()
-    items = []
-    for kw in _rotate_queries(SOGOU_NEWS_QUERIES, 3):
-        try:
-            url = "https://news.sogou.com/news?query=" + urllib.parse.quote_plus(kw)
-            page = opener.open(url, timeout=TIMEOUT).read().decode("utf-8", "ignore")
-            if "验证码" in page or "antispider" in page:
-                print("  ⚠ 搜狗资讯触发反爬验证，跳过该通道")
-                break
-            for href, title in parse_sogou_results(page)[:per_q]:
-                if not is_insurance_relevant(title, "") or is_stock_noise(title):
-                    continue
-                real = resolve_sogou_link(opener, href, url)
-                if not real:
-                    continue
-                items.append({
-                    "title": title,
-                    "summary": title,          # 资讯页摘要不稳定，标题兜底
-                    "url": real,
-                    "source_name": _host(real),
-                    "source_type": "媒体",
-                    "authority": 76,
-                    "published_at": to_iso(None),
-                    "language": "zh",
-                })
-            time.sleep(0.5)
-        except Exception as e:
-            print(f"  ⚠ 搜狗资讯 '{kw}' 失败: {e}")
-    return items
-
-
-def fetch_wechat(per_q=2):
-    """搜狗微信搜索：发现微信公众号深度文章。返回标准条目字典列表。
-
-    链路：搜索页 → /link 跳转（JS 片段拼接真实 URL）→ 文章页
-    og:title / og:description / 公众号账号名（js_name）。
-    """
-    opener = _sogou_session()
-    items = []
-    for kw in SOGOU_WECHAT_QUERIES:
-        try:
-            url = "https://weixin.sogou.com/weixin?type=2&query=" + urllib.parse.quote_plus(kw)
-            page = opener.open(url, timeout=TIMEOUT).read().decode("utf-8", "ignore")
-            if "验证码" in page or "antispider" in page:
-                print("  ⚠ 搜狗微信触发反爬验证，跳过该通道")
-                break
-            for href, title in parse_sogou_results(page)[:per_q + 2]:
-                if not is_insurance_relevant(title, "") or is_stock_noise(title):
-                    continue
-                real = resolve_sogou_link(opener, href, url)
-                if not real.startswith("https://mp.weixin.qq.com"):
-                    continue
-                art_title, desc, account, date = "", "", "", ""
-                try:
-                    art = opener.open(real, timeout=TIMEOUT).read().decode("utf-8", "ignore")
-                    art_title, desc, account, date = parse_wechat_article(art)
-                except Exception:
-                    continue
-                # 以文章页 og 元数据为准（搜索页标题可能被截断）
-                final_title = art_title or title
-                if len(final_title) < 8:
-                    continue
-                pub = f"{date}T00:00:00+08:00" if date else to_iso(None)
-                items.append({
-                    "title": final_title,
-                    "summary": desc[:200] or final_title,
-                    "url": real,
-                    "source_name": account or "微信公众号",
-                    "source_type": "微信公众号",
-                    "authority": 78,
-                    "published_at": pub,
-                    "language": "zh",
-                })
-            time.sleep(0.5)
-        except Exception as e:
-            print(f"  ⚠ 搜狗微信 '{kw}' 失败: {e}")
-    return items
-
-
-def to_iso(pub):
-    if not pub:
-        return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-    try:
-        dt = parsedate_to_datetime(pub)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-    except Exception:
-        return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def infer_topic(title, summary):
@@ -676,6 +244,17 @@ def _category(title, summary):
 
 
 # ===================== 主流程 =====================
+def _absorb(result, source_health, source_stats, existing_titles, collected):
+    """把单个通道的抓取结果记入 source_health，并逐条走 _ingest 入册门控。"""
+    source_health.update(result.get("health") or {})
+    require_topic = result.get("require_topic", True)
+    for it in result.get("items") or []:
+        _ingest(it["title"], it["summary"], it["url"], it["source_name"],
+                it["source_type"], it["authority"], it["published_at"],
+                existing_titles, collected, reason=it.get("reason"),
+                require_topic=require_topic, stats=source_stats)
+
+
 def run(dry_run=False, per_source_limit=10):
     data = load_existing()
     existing = data.get("news", [])
@@ -683,101 +262,30 @@ def run(dry_run=False, per_source_limit=10):
     collected = []
     source_health = {}
     source_stats = {}  # P1-2：每信源 ingested/dup/noise/non_relevant 计数（供 Source Health 计算）
-    next_id = max((n.get("id", 0) for n in existing), default=0) + 1
 
-    # 通道 1：RSS
-    for src in SOURCES:
-        name = src["name"]
+    # 通道 1：RSS/Atom 信源
+    _absorb(rss.collect(per_source_limit), source_health, source_stats,
+            existing_titles, collected)
+
+    # 通道 2：收件箱（人工点名不做强信号门控；处理成功后清空已处理项）
+    inbox_result = inbox.collect()
+    _absorb(inbox_result, source_health, source_stats, existing_titles, collected)
+    if inbox_result.get("processed") and not dry_run:
+        save_inbox(inbox_result["inbox_remaining"])
+
+    # 通道 3-6：单通道异常不影响其他通道（health 标记 ok=False，与拆分前一致）
+    for module, health_key, kwargs, warning in (
+        (eastmoney, "东方财富搜索", {"per_kw": 3}, "  ⚠ 中文源采集失败: {err}"),
+        (iachina, "中国保险行业协会", {"per_art": 10}, "  ⚠ 保险行业协会采集失败: {err}"),
+        (sogou_news, "搜狗资讯搜索", {"per_q": 3}, "  ⚠ 搜狗资讯采集失败: {err}"),
+        (wechat, "微信公众号搜索", {"per_q": 2}, "  ⚠ 微信公众号采集失败: {err}"),
+    ):
         try:
-            raw = parse_feed(fetch_url(src["rss"]))
-            ok = bool(raw)
+            _absorb(module.collect(**kwargs), source_health, source_stats,
+                    existing_titles, collected)
         except Exception as e:
-            raw = []; ok = False
-            print(f"  ⚠ RSS {name} 失败: {e}")
-        source_health[name] = {"count": len(raw), "ok": ok}
-        for it in raw[:per_source_limit]:
-            _ingest(it["title"], it["summary"], it["link"], src["name"], src["type"],
-                    src["authority"], to_iso(it["published"]), existing_titles, collected,
-                    require_topic=True, stats=source_stats)
-            next_id += 1
-
-    # 通道 2：收件箱
-    inbox = load_inbox()
-    if inbox:
-        print(f"  📥 收件箱: {len(inbox)} 条待处理")
-        processed = []
-        for entry in inbox:
-            url = entry.get("url")
-            if not url:
-                continue
-            try:
-                title, desc = extract_page(url)
-                sname = entry.get("source_name") or _host(url)
-                stype = entry.get("source_type") or "媒体"
-                auth = entry.get("authority", 85)
-                _ingest(title, desc, url, sname, stype, auth,
-                        entry.get("published_at") or to_iso(None),
-                        existing_titles, collected, reason=entry.get("reason"),
-                        stats=source_stats)
-                processed.append(entry)
-            except Exception as e:
-                print(f"  ⚠ 收件箱条目失败 {url}: {e}")
-        if processed and not dry_run:
-            save_inbox([e for e in inbox if e not in processed])  # 清空已处理
-    else:
-        print("  📭 收件箱为空")
-
-    # 通道 3：中文搜索 API（东方财富，零额外依赖）— 补齐中文内容，解决中英文错位
-    try:
-        zh_items = fetch_eastmoney(per_kw=3)
-        for it in zh_items:
-            _ingest(it["title"], it["summary"], it["url"], it["source_name"], it["source_type"],
-                    it["authority"], it["published_at"], existing_titles, collected,
-                    require_topic=True, stats=source_stats)
-        source_health["东方财富搜索"] = {"count": len(zh_items), "ok": True}
-        print(f"  🈶 中文源(东方财富): {len(zh_items)} 条")
-    except Exception as e:
-        source_health["东方财富搜索"] = {"count": 0, "ok": False}
-        print(f"  ⚠ 中文源采集失败: {e}")
-
-    # 通道 4：中国保险行业协会官网（权威行业一手源，独立于东方财富聚合）
-    try:
-        ia_items = fetch_iachina(per_art=10)
-        for it in ia_items:
-            _ingest(it["title"], it["summary"], it["url"], it["source_name"], it["source_type"],
-                    it["authority"], it["published_at"], existing_titles, collected,
-                    require_topic=True, stats=source_stats)
-        source_health["中国保险行业协会"] = {"count": len(ia_items), "ok": True}
-        print(f"  🏛 中文源(保险行业协会): {len(ia_items)} 条")
-    except Exception as e:
-        source_health["中国保险行业协会"] = {"count": 0, "ok": False}
-        print(f"  ⚠ 保险行业协会采集失败: {e}")
-
-    # 通道 5：搜狗资讯搜索（联网搜索发现的独立报道，域名级来源）
-    try:
-        sg_items = fetch_sogou_news(per_q=3)
-        for it in sg_items:
-            _ingest(it["title"], it["summary"], it["url"], it["source_name"], it["source_type"],
-                    it["authority"], it["published_at"], existing_titles, collected,
-                    require_topic=True, stats=source_stats)
-        source_health["搜狗资讯搜索"] = {"count": len(sg_items), "ok": True}
-        print(f"  🔎 联网源(搜狗资讯): {len(sg_items)} 条")
-    except Exception as e:
-        source_health["搜狗资讯搜索"] = {"count": 0, "ok": False}
-        print(f"  ⚠ 搜狗资讯采集失败: {e}")
-
-    # 通道 6：搜狗微信搜索（公众号深度文章，来源=公众号账号名）
-    try:
-        wx_items = fetch_wechat(per_q=2)
-        for it in wx_items:
-            _ingest(it["title"], it["summary"], it["url"], it["source_name"], it["source_type"],
-                    it["authority"], it["published_at"], existing_titles, collected,
-                    require_topic=True, stats=source_stats)
-        source_health["微信公众号搜索"] = {"count": len(wx_items), "ok": True}
-        print(f"  💬 微信公众号: {len(wx_items)} 条")
-    except Exception as e:
-        source_health["微信公众号搜索"] = {"count": 0, "ok": False}
-        print(f"  ⚠ 微信公众号采集失败: {e}")
+            source_health[health_key] = {"count": 0, "ok": False}
+            print(warning.format(err=e))
 
     # 通道落盘：不可变 Raw Snapshot（P0-4）——在写 data.json 之前为每个新 item 落盘，
     # 使任意 Evidence 可经 Article → Snapshot → Original URL 回溯（方案 §4.3 / 附录 B）。
@@ -1151,11 +659,6 @@ def _ingest(title, summary, url, sname, stype, authority, published, existing_ti
     existing_titles.append(title)
 
 
-def _host(url):
-    m = re.search(r"https?://([^/]+)/?", url)
-    return m.group(1) if m else url
-
-
 def _sync_sources(data, merged):
     """确保 news 中出现的所有 source_name 都在 sources 列表中"""
     sources = data.get("sources", [])
@@ -1404,19 +907,6 @@ def load_existing():
             return json.load(f)
     except FileNotFoundError:
         return {"news": [], "sources": [], "days": {}, "version": "2.3.0"}
-
-
-def load_inbox():
-    try:
-        with open(INBOX_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except FileNotFoundError:
-        return []
-
-
-def save_inbox(items):
-    with open(INBOX_PATH, "w", encoding="utf-8") as f:
-        json.dump(items, f, ensure_ascii=False, indent=2)
 
 
 def bump_version(v):
