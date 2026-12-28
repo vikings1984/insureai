@@ -75,7 +75,7 @@
     // 数据即最新，无需 jsDelivr CDN / SHA pin / purge。fetch 加缓存戳避免浏览器陈旧缓存。
     // 研究数据从同源 research.json 加载（源自 InsureAI 知识库的中文研究报告）。
     async function loadData() {
-      const primary = document.querySelector('meta[name="data-url"]')?.content || 'data.json';
+      const primary = document.querySelector('meta[name="data-url"]')?.content || 'artifacts/data.json';
       const finalUrl = primary.startsWith('http') ? primary : (primary + '?t=' + Date.now());
       try {
         const res = await fetch(finalUrl);
@@ -95,7 +95,7 @@
 
     async function loadResearch() {
       try {
-        const res = await fetch('research.json?t=' + Date.now());
+        const res = await fetch('artifacts/research.json?t=' + Date.now());
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         RESEARCH_DATA = Array.isArray(data.reports) ? data.reports

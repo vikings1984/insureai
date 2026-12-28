@@ -19,12 +19,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.paths import ROOT
-LIFECYCLE = ROOT / "lifecycle_report.json"
-INTEL = ROOT / "intelligence.json"
-CANONICAL = ROOT / "canonical_events.json"
-HISTORY = ROOT / "p2_stage_history.json"
-OUTPUT = ROOT / "event_replays.json"
+from core.paths import ARTIFACTS, ROOT
+LIFECYCLE = ARTIFACTS / "lifecycle_report.json"
+INTEL = ARTIFACTS / "intelligence.json"
+CANONICAL = ARTIFACTS / "canonical_events.json"
+HISTORY = ARTIFACTS / "p2_stage_history.json"
+OUTPUT = ARTIFACTS / "event_replays.json"
 
 VERSION = "replay-v1.0"
 HISTORY_VERSION = "history-v1.0"

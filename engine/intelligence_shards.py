@@ -39,10 +39,10 @@ import json
 import sys
 from pathlib import Path
 
-from core.paths import ROOT
-INTEL = ROOT / "intelligence.json"
-SUMMARY_PATH = ROOT / "intelligence.summary.json"
-EVENTS_PATH = ROOT / "intelligence.events.json"
+from core.paths import ARTIFACTS, ROOT
+INTEL = ARTIFACTS / "intelligence.json"
+SUMMARY_PATH = ARTIFACTS / "intelligence.summary.json"
+EVENTS_PATH = ARTIFACTS / "intelligence.events.json"
 DETAIL_PREFIX = "intelligence.detail."
 DETAIL_SUFFIX = ".json"
 
@@ -236,7 +236,7 @@ def write_all(result: dict) -> list:
     written = [SUMMARY_PATH.name, EVENTS_PATH.name]
     for key in sorted(result["chunks"]):
         name = f"{DETAIL_PREFIX}{key}{DETAIL_SUFFIX}"
-        _write(ROOT / name, {"shard": {"kind": "detail", "chunk": key}, "events": result["chunks"][key]})
+        _write(ARTIFACTS / name, {"shard": {"kind": "detail", "chunk": key}, "events": result["chunks"][key]})
         written.append(name)
     return written
 
@@ -247,7 +247,7 @@ def clean() -> int:
         if path.exists():
             path.unlink()
             removed += 1
-    for path in ROOT.glob(f"{DETAIL_PREFIX}*{DETAIL_SUFFIX}"):
+    for path in ARTIFACTS.glob(f"{DETAIL_PREFIX}*{DETAIL_SUFFIX}"):
         path.unlink()
         removed += 1
     return removed

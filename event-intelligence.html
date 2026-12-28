@@ -21,7 +21,7 @@ body{margin:0;background:#f6f8fb;color:#172033;font-family:-apple-system,BlinkMa
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  // 取事件索引分片（≈1.3 MB）而不是全量 intelligence.json（≈13 MB）；
  // 分片由部署流水线生成、不入库，缺失时数据层自动回退全量。
- const [intel,claimsRes]=await Promise.all([window.InsureAIData.loadIndex(),fetch('claims.json?t='+Date.now())]);
+ const [intel,claimsRes]=await Promise.all([window.InsureAIData.loadIndex(),fetch('artifacts/claims.json?t='+Date.now())]);
  const claimsDoc=claimsRes.ok?await claimsRes.json():{};
  const events=intel.events||[]; const claimMap=new Map((claimsDoc.events||[]).map(x=>[String(x.event_id),x]));
  // 索引条目不带 insight，人工复核数改取权威统计（与 intelligence.html 口径一致）

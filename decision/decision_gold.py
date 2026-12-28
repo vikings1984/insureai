@@ -43,11 +43,11 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-LEDGER = os.path.join(HERE, "decisions_ledger.json")
-INPUT = os.path.join(HERE, "decision_outcome_input.json")
-OUTPUT = os.path.join(HERE, "decision_gold.json")
+LEDGER = os.path.join(str(ARTIFACTS), "decisions_ledger.json")
+INPUT = os.path.join(str(ARTIFACTS), "decision_outcome_input.json")
+OUTPUT = os.path.join(str(ARTIFACTS), "decision_gold.json")
 
 VERSION = "decision-gold-v1.0"
 MIN_SAMPLE = 30

@@ -25,8 +25,8 @@ from typing import Any
 
 from p2.p2_intelligence import load_state
 
-from core.paths import ROOT
-OUTPUT_PATH = ROOT / "p2_feedback_analytics.json"
+from core.paths import ARTIFACTS, ROOT
+OUTPUT_PATH = ARTIFACTS / "p2_feedback_analytics.json"
 
 POSITIVE = {"acted_on", "important", "useful"}
 DISMISS = {"noise", "irrelevant"}

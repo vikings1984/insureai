@@ -15,9 +15,10 @@ import re
 import unittest
 from pathlib import Path
 
+from core.paths import ARTIFACTS
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "intelligence.html"
-INTELLIGENCE = ROOT / "intelligence.json"
+INTELLIGENCE = ARTIFACTS / "intelligence.json"
 
 LOCK_START = "/* detail-renderer:start"
 LOCK_END = "/* detail-renderer:end"

@@ -15,6 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -38,8 +44,8 @@ jobs:
       - name: Publish stage-6 precision benchmark summary
         if: always()
         run: |
-          if [ -f benchmark_results.json ]; then
-            python3 -c "import json; f=json.load(open('benchmark_results.json', encoding='utf-8')).get('funnel',{}); print('decision_ready_count=' + str(f.get('decision_ready_count'))); print('structural_precision=' + str(f.get('decision_ready_precision'))); print('gold_precision=' + str(f.get('gold_precision'))); print('gold_status=' + str(f.get('gold_status')))"
+          if [ -f artifacts/benchmark_results.json ]; then
+            python3 -c "import json; f=json.load(open('artifacts/benchmark_results.json', encoding='utf-8')).get('funnel',{}); print('decision_ready_count=' + str(f.get('decision_ready_count'))); print('structural_precision=' + str(f.get('decision_ready_precision'))); print('gold_precision=' + str(f.get('gold_precision'))); print('gold_status=' + str(f.get('gold_status')))"
           fi
       - name: Run benchmark regression tests
         run: python3 -m unittest tests.test_benchmark -v
@@ -57,8 +63,8 @@ jobs:
       - name: Publish benchmark result summary
         if: always()
         run: |
-          if [ -f benchmark_results.json ]; then
-            python3 -c "import json; r=json.load(open('benchmark_results.json', encoding='utf-8')); print('macro_quality=' + str(r.get('macro_quality'))); print('safety_pass=' + str(r.get('safety_pass'))); print('event_false_merge_rate=' + str(r.get('event',{}).get('false_merge_rate'))); print('event_false_split_rate=' + str(r.get('split',{}).get('false_split_rate'))); print('single_source_false_cross_check_rate=' + str(r.get('claim_evidence',{}).get('single_source_false_cross_check_rate'))); print('unsafe_now_rate=' + str(r.get('decision',{}).get('unsafe_now_rate')))"
+          if [ -f artifacts/benchmark_results.json ]; then
+            python3 -c "import json; r=json.load(open('artifacts/benchmark_results.json', encoding='utf-8')); print('macro_quality=' + str(r.get('macro_quality'))); print('safety_pass=' + str(r.get('safety_pass'))); print('event_false_merge_rate=' + str(r.get('event',{}).get('false_merge_rate'))); print('event_false_split_rate=' + str(r.get('split',{}).get('false_split_rate'))); print('single_source_false_cross_check_rate=' + str(r.get('claim_evidence',{}).get('single_source_false_cross_check_rate'))); print('unsafe_now_rate=' + str(r.get('decision',{}).get('unsafe_now_rate')))"
           fi
           if [ -f real_benchmark_results.json ]; then
             python3 -c "import json; r=json.load(open('real_benchmark_results.json', encoding='utf-8')); print('real_macro_quality=' + str(r.get('macro_quality'))); print('real_event_false_merge_rate=' + str(r.get('event',{}).get('false_merge_rate'))); print('real_event_false_split_rate=' + str(r.get('event',{}).get('false_split_rate'))); print('real_single_source_false_cross_check_rate=' + str(r.get('claim_evidence',{}).get('single_source_false_cross_check_rate'))); print('real_claim_accuracy=' + str(r.get('claim_evidence',{}).get('accuracy')))"

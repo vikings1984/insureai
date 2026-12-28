@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent
-DATA_FILE = PROJECT_ROOT / "data.json"
+DATA_FILE = (PROJECT_ROOT / "artifacts" / "data.json")
 
 def run_collection():
     """运行采集脚本（可选；默认只读评估现有 data.json）"""

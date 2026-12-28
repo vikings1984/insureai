@@ -33,9 +33,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from review import review_feedback as rf  # noqa: E402
+from core.paths import ARTIFACTS  # noqa: E402
 
-DECISION_PATH = os.path.join(ROOT, "review_decision.json")
-QUEUE_PATH = os.path.join(ROOT, "review_queue.json")
+DECISION_PATH = os.path.join(str(ARTIFACTS), "review_decision.json")
+QUEUE_PATH = os.path.join(str(ARTIFACTS), "review_queue.json")
 
 
 def _load_json(path):

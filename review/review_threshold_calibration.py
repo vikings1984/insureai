@@ -23,9 +23,9 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-FEEDBACK = os.path.join(HERE, "review_feedback_summary.json")
+FEEDBACK = os.path.join(str(ARTIFACTS), "review_feedback_summary.json")
 
 VERSION = "threshold-calibration-v1.0"
 

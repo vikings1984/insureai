@@ -21,6 +21,12 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
@@ -35,10 +41,10 @@ jobs:
         with:
           name: collect-input
           path: |
-            data.json
+            artifacts/data.json
+            artifacts/p2_monitoring.json
             inbox.json
             data/translation_cache.json
-            p2_monitoring.json
             snapshot/
           if-no-files-found: ignore
 
@@ -55,6 +61,13 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      # P4：产物移出 Git 后，历史累积（p2_stage_history / module_health_history 等）
+      # 必须先取回，否则每天的增量会从零开始。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - name: Download collected news core (release input)
         uses: actions/download-artifact@v4
         with:
@@ -77,7 +90,7 @@ jobs:
           python3 - <<'PY'
           import json
           from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
-          m=json.load(open('release_manifest.json'))
+          m=json.load(open('artifacts/release_manifest.json'))
           assert m.get('version') == SCHEMA_VERSIONS['release_manifest'] and m.get('release_channel') == RELEASE_CHANNEL
           assert m.get('quality_status') == 'passed' and m.get('deployment_status') == 'pending' and m.get('deployment_verified') is False
           assert m.get('source_commit')
@@ -99,7 +112,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          brief=json.load(open('p2_daily_brief.json'))
+          brief=json.load(open('artifacts/p2_daily_brief.json'))
           assert brief.get('version') == 'p2-v1.0', brief.get('version')
           assert brief.get('event_count', 0) > 0, 'daily brief must not be empty when intelligence artifacts exist'
           assert len(brief.get('brief', [])) > 0, 'daily brief must contain at least one ranked item'
@@ -110,12 +123,12 @@ jobs:
           print(f'P2 daily brief valid: events={brief["event_count"]} brief={len(brief["brief"])} hits={brief.get("watchlist_hits")}')
           PY
       - name: Build P2.1 continuous monitoring
-        run: python3 -m p2.p2_monitoring --news data.json
+        run: python3 -m p2.p2_monitoring --news artifacts/data.json
       - name: Validate P2.1 continuous monitoring
         run: |
           python3 - <<'PY'
           import json
-          mon=json.load(open('p2_monitoring.json'))
+          mon=json.load(open('artifacts/p2_monitoring.json'))
           assert mon.get('version') == 'p2.1-v1.0', mon.get('version')
           assert mon.get('tracked_event_count', 0) > 0, 'monitoring must track events when intelligence artifacts exist'
           assert isinstance(mon.get('alert_count'), int) and mon.get('alert_count', 0) >= 0
@@ -129,7 +142,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          a=json.load(open('p2_feedback_analytics.json'))
+          a=json.load(open('artifacts/p2_feedback_analytics.json'))
           assert a.get('version') == 'p2.2-v1.0', a.get('version')
           m=a.get('analytics', {})
           for key in ('total','distinct_events','hit_rate','dismiss_rate','action_rate','repeat_exposure_rate','false_positive_rate','scored_coverage'):
@@ -147,7 +160,7 @@ jobs:
           python3 - <<'PY'
           from p2.p2_personal_memory import MIN_SAMPLE_FOR_CONCLUSION, VERSION, validate
           import json
-          doc=json.load(open('p2_personal_memory.json'))
+          doc=json.load(open('artifacts/p2_personal_memory.json'))
           validate(doc)  # fail-closed：内部结构不对即抛错
           assert doc.get('version') == VERSION, doc.get('version')
           obs=doc['decisions']['observations']
@@ -177,7 +190,7 @@ jobs:
           python3 - <<'PY'
           from engine.second_brain import VERSION, validate, ROLE_FROZEN
           import json
-          doc=json.load(open('second_brain.json'))
+          doc=json.load(open('artifacts/second_brain.json'))
           # fail-closed：roles 不完整 / open_questions 为空 / 时间线无解释的空即抛错
           validate(doc)
           assert doc.get('version') == VERSION, doc.get('version')
@@ -195,10 +208,10 @@ jobs:
           python3 - <<'PY'
           import json
           from core.event_registry import validate, resolve, VERSION
-          reg=json.load(open('canonical_events.json'))
+          reg=json.load(open('artifacts/canonical_events.json'))
           validate(reg)  # fail-closed：id 不自洽 / 悬空引用 / 源未覆盖即抛错
           assert reg.get('version') == VERSION, reg.get('version')
-          ali=json.load(open('event_id_aliases.json'))
+          ali=json.load(open('artifacts/event_id_aliases.json'))
           assert ali.get('version') == VERSION, ali.get('version')
           bad=[a for a in ali.get('aliases',{}).values() if not resolve(a, reg)]
           assert not bad, f"悬空别名: {bad[:5]}"
@@ -214,7 +227,7 @@ jobs:
           python3 - <<'PY'
           import json
           from core.identity_resolver import validate, VERSION
-          rep=json.load(open('resolver_report.json'))
+          rep=json.load(open('artifacts/resolver_report.json'))
           validate(rep)  # fail-closed：计数不自洽 / 候选被标记为已执行即抛错
           assert rep.get('version') == VERSION, rep.get('version')
           print(f"S2 resolver valid: refs={rep['total_references']} resolved={rep['resolved']} unresolved={rep['unresolved']} candidates={rep['candidate_merges']['count']}")
@@ -228,7 +241,7 @@ jobs:
           python3 - <<'PY'
           import json
           from ingest.acquisition_lifecycle import validate, VERSION
-          rep=json.load(open('lifecycle_report.json'))
+          rep=json.load(open('artifacts/lifecycle_report.json'))
           validate(rep)  # fail-closed：非法 stage / 计数不自洽即抛错
           assert rep.get('version') == VERSION, rep.get('version')
           print(f"S3 lifecycle valid: canonical={rep['total_canonical']} acq={rep['acquisition_events']} stages={rep['stage_counts']}")
@@ -242,11 +255,11 @@ jobs:
           python3 - <<'PY'
           import json
           from engine.semantic_alert import validate, VERSION, MAX_ALERTS
-          doc=json.load(open('p2_alerts.json'))
+          doc=json.load(open('artifacts/p2_alerts.json'))
           validate(doc)  # fail-closed：>8 条 / 类型非法 / basis 非法即抛错
           assert doc.get('version') == VERSION, doc.get('version')
           assert doc['meta']['alert_count'] <= MAX_ALERTS, f"告警超上限: {doc['meta']['alert_count']}"
-          base=json.load(open('p2_alert_baseline.json'))
+          base=json.load(open('artifacts/p2_alert_baseline.json'))
           assert base.get('snapshots'), "基线快照缺失"
           print(f"S4 alerts valid: basis={doc['meta']['basis']} diffs={doc['meta']['internal_diff_count']} alerts={doc['meta']['alert_count']} types={doc['meta']['alert_type_counts']}")
           PY
@@ -259,7 +272,7 @@ jobs:
           python3 - <<'PY'
           import json
           from decision.decision_funnel import validate, VERSION, MIN_SAMPLE
-          doc=json.load(open('decisions_pending.json'))
+          doc=json.load(open('artifacts/decisions_pending.json'))
           validate(doc)  # fail-closed：计数不自洽 / 分桶非法 / 缺 canonical_event_id 即抛错
           assert doc.get('version') == VERSION, doc.get('version')
           m=doc['meta']
@@ -277,10 +290,10 @@ jobs:
           python3 - <<'PY'
           import json, collections
           from governance.replay_projection import validate, VERSION
-          doc=json.load(open('event_replays.json'))
+          doc=json.load(open('artifacts/event_replays.json'))
           validate(doc)  # fail-closed：非法阶段 / 空链 / 缺 canonical_event_id 即抛错
           assert doc.get('version') == VERSION, doc.get('version')
-          hist=json.load(open('p2_stage_history.json'))
+          hist=json.load(open('artifacts/p2_stage_history.json'))
           assert hist.get('history'), '阶段历史累计器缺失（回放跨期依赖，必须随提交持久化）'
           assert hist.get('version'), '阶段历史缺少 version'
           # 每条回放的链必须与历史累计器一致
@@ -321,7 +334,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
-          ledger=json.load(open('audit_ledger.json'))
+          ledger=json.load(open('artifacts/audit_ledger.json'))
           required={'data.json','intelligence.json','claims.json','decision_stability.json','decision_credibility.json','counterfactual.json','scenario.json','scenario_matrix.json','action_triggers.json','execution_readiness.json','change_impact.json','freshness.json','evidence_availability.json','review_queue.json','feedback_attribution.json','module_health.json','module_health_history.json','module_health_trend.json','trend_attribution.json','radar.json','optimization_backlog.json','optimization_backlog_history.json','daily_risk_radar.json','owner_risk_view.json','executive_terminal.json','p2_daily_brief.json'}
           actual={row.get('artifact') for row in ledger.get('stages',[])}
           missing=required-actual
@@ -338,8 +351,8 @@ jobs:
           import json
           from pathlib import Path
           from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
-          m=json.load(open('release_manifest.json'))
-          audit=json.load(open('audit_ledger.json'))
+          m=json.load(open('artifacts/release_manifest.json'))
+          audit=json.load(open('artifacts/audit_ledger.json'))
           deployment=m.get('deployment_status')
           assert m.get('version') == SCHEMA_VERSIONS['release_manifest'] and m.get('release_channel') == RELEASE_CHANNEL
           assert m.get('quality_status') == 'passed' and m.get('deployment_status') == 'pending' and m.get('deployment_verified') is False
@@ -356,8 +369,8 @@ jobs:
           python3 - <<'PY'
           import json
           from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
-          p=json.load(open('release_provenance.json'))
-          m=json.load(open('release_manifest.json'))
+          p=json.load(open('artifacts/release_provenance.json'))
+          m=json.load(open('artifacts/release_manifest.json'))
           assert p.get('version') == SCHEMA_VERSIONS['release_provenance'] and p.get('schema_version') == SCHEMA_VERSIONS['release_provenance_schema']
           assert p.get('source_commit') and p.get('release_channel') == RELEASE_CHANNEL
           assert p.get('quality',{}).get('status') == 'passed'
@@ -376,12 +389,24 @@ jobs:
       # 保证原始数据与派生情报永远一致发布，杜绝跨版本混版。
       - name: Atomic publish release bundle
         run: python3 -m publish.atomic_publish release
+      # P4：数据产物不再入库。产物整包以 bundle 形式发布到 GitHub Release（artifacts-latest），
+      # 内容指纹随 artifacts.lock.json 入库——仓库只增这条 11 KB 清单，不再增 110 MB 产物。
+      - name: Publish data artifacts bundle (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 scripts/artifacts_store.py pack
+          python3 scripts/artifacts_store.py verify
+          python3 scripts/artifacts_store.py publish
       - name: Commit atomic release bundle
         run: |
           git config user.name "insureai-bot"; git config user.email "bot@insureai.local"
-          # 对缺失文件容错：任一可选产物未生成时，不得让 git add 因 pathspec 不匹配
+          # P4：只提交仍然入库的部分——站点静态页 + 产物内容指纹 + 采集快照。
+          # 所有根级 *.json 产物已移出跟踪（见 .gitignore 与 docs/P4_ARTIFACT_EXTERNALIZATION.md）。
+          # 对缺失文件容错：任一可选文件未生成时，不得让 git add 因 pathspec 不匹配
           # 而失败（exit 128）并中断整条流水线。
-          files="data.json intelligence.json claims.json calibration.json counterfactual.json scenario.json scenario_matrix.json action_triggers.json execution_readiness.json audit_ledger.json change_impact.json review_queue.json feedback_attribution.json module_health.json module_health_history.json module_health_trend.json trend_attribution.json radar.json optimization_backlog.json optimization_backlog_history.json release_manifest.json release_provenance.json decision_stability.json decision_history.json decision_credibility.json daily_risk_radar.json owner_risk_view.json freshness.json evidence_availability.json executive_terminal.json knowledge_graph.json p2_daily_brief.json p2_state.json index.html sitemap.xml rss.xml research.json data/quality data/translation_cache.json p2_monitoring_store.json p2_monitoring.json p2_feedback_analytics.json p2_personal_memory.json decisions_ledger.json second_brain.json canonical_events.json event_id_aliases.json resolver_report.json resolver_fingerprint_map.json lifecycle_report.json p2_alerts.json p2_alert_baseline.json decisions_pending.json p2_stage_history.json event_replays.json manifest.json run.json snapshot review_state.json dag_run.json observability.json replay_baseline.json replay_result.json replay_compare_report.json resolution_benchmark_report.json semantic_change_benchmark_report.json decision_outcome.json review_decision.json source_os.json review_feedback_report.json review_feedback_summary.json gold_ce_bridge.json decision_gold.json"
+          files="artifacts.lock.json index.html sitemap.xml rss.xml data/quality data/translation_cache.json snapshot"
           existing=""
           for f in $files; do if [ -e "$f" ]; then existing="$existing $f"; fi; done
           if [ -n "$existing" ] && [ -n "$(git status --porcelain $existing)" ]; then

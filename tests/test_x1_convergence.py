@@ -17,9 +17,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+from core.paths import artifact
+
 
 def _load(name):
-    p = ROOT / name
+    p = artifact(name)
     if not p.exists():
         raise unittest.SkipTest(f"{name} 缺失，跳过数据契约校验")
     return json.loads(p.read_text(encoding="utf-8"))
@@ -34,16 +36,16 @@ class X1CodeContractTests(unittest.TestCase):
         self.html = _home_text()
 
     def test_event_changes_points_to_s4(self):
-        self.assertIn("./p2_alerts.json", self.html, "Event Changes 未换源到 S4 p2_alerts.json")
+        self.assertIn("./artifacts/p2_alerts.json", self.html, "Event Changes 未换源到 S4 p2_alerts.json")
         self.assertIn("semantic_alerts", self.html, "未从 p2_alerts.json 读取 semantic_alerts")
 
     def test_decisions_pending_points_to_s5(self):
-        self.assertIn("./decisions_pending.json", self.html, "Decisions Pending 未换源到 S5 decisions_pending.json")
+        self.assertIn("./artifacts/decisions_pending.json", self.html, "Decisions Pending 未换源到 S5 decisions_pending.json")
         self.assertIn("top_pending", self.html, "未从 decisions_pending.json 读取 top_pending")
         self.assertIn("pending_by_tier", self.html, "未使用 S5 决策漏斗分层（now/soon/watch）")
 
     def test_canonical_anchor_wired(self):
-        self.assertIn("./canonical_events.json", self.html, "未引入 S1 canonical_events.json")
+        self.assertIn("./artifacts/canonical_events.json", self.html, "未引入 S1 canonical_events.json")
         self.assertIn("by_event_id", self.html, "未使用 by_event_id 映射做事件身份归一")
         self.assertIn("ceTag", self.html, "事件卡未定义 canonical_event_id 锚点渲染器")
         self.assertIn("⌖", self.html, "事件卡未渲染 ⌖ canonical_event_id 锚点")

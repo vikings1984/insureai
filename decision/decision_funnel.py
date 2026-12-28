@@ -27,15 +27,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.paths import ROOT
-REVIEW = ROOT / "review_queue.json"
-LEDGER = ROOT / "decisions_ledger.json"
-INTEL = ROOT / "intelligence.json"
-CANONICAL = ROOT / "canonical_events.json"
-ALERTS = ROOT / "p2_alerts.json"
-STATE = ROOT / "p2_state.json"
-OUTPUT = ROOT / "decisions_pending.json"
-GOLD = ROOT / "decision_ready_gold.json"
+from core.paths import ARTIFACTS, ROOT
+REVIEW = ARTIFACTS / "review_queue.json"
+LEDGER = ARTIFACTS / "decisions_ledger.json"
+INTEL = ARTIFACTS / "intelligence.json"
+CANONICAL = ARTIFACTS / "canonical_events.json"
+ALERTS = ARTIFACTS / "p2_alerts.json"
+STATE = ARTIFACTS / "p2_state.json"
+OUTPUT = ARTIFACTS / "decisions_pending.json"
+GOLD = ARTIFACTS / "decision_ready_gold.json"
 
 VERSION = "funnel-v1.1"
 MIN_SAMPLE = 30

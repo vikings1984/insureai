@@ -71,6 +71,12 @@ jobs:
       # 分片在**部署时**由 intelligence.json 重新生成（写入仓库根，随后由构建脚本移入 dist）。
       # 不进仓库（见 .gitignore），因此不增加仓库体积；脚本自带一致性门禁，
       # 分片与源不一致即 fail-closed 中断部署。前端在分片缺失时自动回退全量。
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - name: Build intelligence shards
         run: python3 -m engine.intelligence_shards
 
@@ -123,36 +129,23 @@ jobs:
       - name: Bridge verification into release provenance
         if: always() && env.DEPLOYMENT_URL != '' && steps.transition.outputs.state_changed == 'true'
         run: |
-          if [ -f release_provenance.json ] && [ -f deployment_verification.json ]; then
+          if [ -f artifacts/release_provenance.json ] && [ -f artifacts/deployment_verification.json ]; then
             python3 -c "from publish.release_provenance import attach_deployment_verification; attach_deployment_verification(); print('Release provenance updated')"
           else
             echo 'Provenance bridge skipped: optional artifact missing'
           fi
 
-      - name: Commit deployment verification state
+      # P4：验证状态不再提交到 Git（产物已外置），改为回写产物包并重新发布，
+      # 保证下一轮 restore 拿到最新的 deployment_verification* 与 release_provenance。
+      - name: Publish updated verification state (P4)
         if: always() && env.DEPLOYMENT_URL != '' && steps.transition.outputs.state_changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          git config user.name "insureai-bot"
-          git config user.email "bot@insureai.local"
-          files="deployment_verification.json deployment_verification_history.json"
-          [ -f release_provenance.json ] && files="$files release_provenance.json"
-          if [ -n "$(git status --porcelain $files)" ]; then
-            git add $files
-            # Discard regenerable deploy artifacts (index.html marker etc.) so
-            # rebase can run on a clean tree without unstaged changes.
-            git checkout -- . 2>/dev/null || true
-            git commit -m "chore: record deployment verification [skip ci]" || echo 'nothing to commit'
-            git fetch origin "${{ github.ref_name }}"
-            if git rebase "origin/${{ github.ref_name }}"; then
-              git push origin HEAD:${{ github.ref_name }}
-            else
-              echo 'Remote already advanced with concurrent verification state; discarding local commit'
-              git rebase --abort
-              git reset --merge
-            fi
-          else
-            echo 'No deployment verification state changes to commit'
-          fi
+          python3 scripts/artifacts_store.py pack
+          python3 scripts/artifacts_store.py publish
+          echo 'Deployment verification state published to artifacts bundle'
 
       - name: Report verification configuration
         if: env.DEPLOYMENT_URL == ''

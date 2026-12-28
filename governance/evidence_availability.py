@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from core.paths import ROOT
-FRESHNESS = ROOT / "freshness.json"
-OUTPUT = ROOT / "evidence_availability.json"
+from core.paths import ARTIFACTS, ROOT
+FRESHNESS = ARTIFACTS / "freshness.json"
+OUTPUT = ARTIFACTS / "evidence_availability.json"
 
 
 def _load(path: Path) -> dict:

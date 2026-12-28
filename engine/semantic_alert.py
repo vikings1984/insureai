@@ -23,13 +23,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.paths import ROOT
-INTEL = ROOT / "intelligence.json"
-LIFECYCLE = ROOT / "lifecycle_report.json"
-BRIEF = ROOT / "p2_daily_brief.json"
-CANONICAL = ROOT / "canonical_events.json"
-BASELINE = ROOT / "p2_alert_baseline.json"
-OUTPUT = ROOT / "p2_alerts.json"
+from core.paths import ARTIFACTS, ROOT
+INTEL = ARTIFACTS / "intelligence.json"
+LIFECYCLE = ARTIFACTS / "lifecycle_report.json"
+BRIEF = ARTIFACTS / "p2_daily_brief.json"
+CANONICAL = ARTIFACTS / "canonical_events.json"
+BASELINE = ARTIFACTS / "p2_alert_baseline.json"
+OUTPUT = ARTIFACTS / "p2_alerts.json"
 
 VERSION = "alert-v1.1"
 MAX_ALERTS = 8

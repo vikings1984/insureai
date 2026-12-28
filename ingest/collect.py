@@ -37,7 +37,7 @@ import time
 from datetime import datetime, timezone, timedelta
 
 # ===================== 配置 =====================
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 
 # P2：6 条采集通道已拆到 ingest/collectors/；此处集中导入并 re-export，
 # 保证 collect.py 对外暴露的模块级符号（含下划线工具函数）与拆分前完全一致。
@@ -84,7 +84,7 @@ from ingest.collectors.sogou_news import SOGOU_NEWS_QUERIES, fetch_sogou_news
 from ingest.collectors.wechat import SOGOU_WECHAT_QUERIES, fetch_wechat, parse_wechat_article
 
 HERE = str(ROOT)
-DATA_PATH = os.path.join(HERE, "data.json")
+DATA_PATH = os.path.join(str(ARTIFACTS), "data.json")
 
 # 研究主题关键词
 RESEARCH_TOPICS = {

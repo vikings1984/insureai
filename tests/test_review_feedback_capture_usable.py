@@ -21,6 +21,7 @@ import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ARTIFACTS
 ROOT = os.path.dirname(HERE)
 SCRIPT = os.path.join(ROOT, "scripts", "review_feedback_capture.py")
 
@@ -35,7 +36,7 @@ def _run(*args, ledger=None):
 
 
 def _prod_snapshot() -> str:
-    p = os.path.join(ROOT, "review_feedback.json")
+    p = str(ARTIFACTS / "review_feedback.json")
     if not os.path.exists(p):
         return ""
     with open(p, encoding="utf-8") as f:
@@ -57,7 +58,7 @@ class TestCaptureScriptUsability(unittest.TestCase):
     def tearDown(self):
         # 若生产账本被意外写入，立即还原，保持"空即真实未登记"
         if _read_prod() != self._prod_before:
-            with open(os.path.join(ROOT, "review_feedback.json"), "w",
+            with open(str(ARTIFACTS / "review_feedback.json"), "w",
                       encoding="utf-8") as f:
                 f.write(self._prod_before)
     def test_list_shows_titles_not_only_ids(self):
@@ -94,7 +95,7 @@ class TestCaptureScriptUsability(unittest.TestCase):
         targets = ["review_queue.json", "review_decision.json"]
         before = {}
         for t in targets:
-            path = os.path.join(ROOT, t)
+            path = str(ARTIFACTS / t)
             if os.path.exists(path):
                 with open(path, encoding="utf-8") as f:
                     before[t] = f.read()
@@ -108,7 +109,7 @@ class TestCaptureScriptUsability(unittest.TestCase):
         if eid:
             _run("accept", eid, "--reason", "guard-selftest")
         for t, content in before.items():
-            with open(os.path.join(ROOT, t), encoding="utf-8") as f:
+            with open(str(ARTIFACTS / t), encoding="utf-8") as f:
                 self.assertEqual(f.read(), content, f"{t} 不应被capture 脚本改动")
 
     def test_invalid_decision_rejected(self):
@@ -117,7 +118,7 @@ class TestCaptureScriptUsability(unittest.TestCase):
 
     def test_tests_never_write_production_ledger(self):
         """守卫自身：测试跑完，生产账本必须仍是空的（空即真实未登记）。"""
-        prod = os.path.join(ROOT, "review_feedback.json")
+        prod = str(ARTIFACTS / "review_feedback.json")
         if not os.path.exists(prod):
             self.skipTest("生产账本不存在")
         with open(prod, encoding="utf-8") as f:

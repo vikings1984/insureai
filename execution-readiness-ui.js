@@ -1,5 +1,5 @@
 (function () {
-  const url = 'execution_readiness.json';
+  const url = 'artifacts/execution_readiness.json';
   fetch(url).then(r => r.ok ? r.json() : null).then(data => {
     if (!data || !Array.isArray(data.results) || !data.results.length) return;
     const host = document.createElement('section');

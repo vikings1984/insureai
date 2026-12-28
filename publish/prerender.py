@@ -25,9 +25,9 @@ import argparse
 import datetime
 import email.utils
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-DATA = os.path.join(HERE, "data.json")
+DATA = os.path.join(str(ARTIFACTS), "data.json")
 INDEX = os.path.join(HERE, "index.html")
 DEFAULT_SITE = "https://vikings1984.github.io/insureai"
 

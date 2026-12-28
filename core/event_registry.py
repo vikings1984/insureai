@@ -20,9 +20,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.paths import ROOT
-OUTPUT = ROOT / "canonical_events.json"
-ALIASES = ROOT / "event_id_aliases.json"
+from core.paths import ARTIFACTS, ROOT
+OUTPUT = ARTIFACTS / "canonical_events.json"
+ALIASES = ARTIFACTS / "event_id_aliases.json"
 
 VERSION = "er-v1.1"
 PRINCIPLE = (
@@ -370,7 +370,7 @@ def validate_against_annotations(anno_path: str | Path | None = None) -> dict:
     用 should_merge 做并查集分组，断言每组事件数 == 样例声明的 expect_ce_count；
     false merge / 漏合 = 硬失败（断言抛错）。返回 {cases, passed, failed}。
     """
-    anno_path = Path(anno_path) if anno_path else ROOT / "canonical_annotation_set.json"
+    anno_path = Path(anno_path) if anno_path else ARTIFACTS / "canonical_annotation_set.json"
     anno = _load(anno_path)
     results: dict[str, Any] = {"cases": 0, "passed": 0, "failed": []}
     for case in anno.get("cases", []):
@@ -439,13 +439,13 @@ def build_artifacts(generated_at: str | None = None) -> dict:
     覆盖所有跨模块引用的 event_id（single source of truth）：实体时间线事件也带
     event_id / title / topic / published_at，缺失 event_id 的条目被忽略（不伪造）。
     """
-    db = _load(ROOT / "p2_daily_brief.json")
-    rq = _load(ROOT / "review_queue.json")
-    sb = _load(ROOT / "second_brain.json")
+    db = _load(ARTIFACTS / "p2_daily_brief.json")
+    rq = _load(ARTIFACTS / "review_queue.json")
+    sb = _load(ARTIFACTS / "second_brain.json")
     # 1.2：CE 池扩到全量 —— 原实现只读「跨模块引用」的三个产物，
     # 导致 2609 个 intel 事件中仅 107 个有 CE（覆盖率 4.1%），
     # Decision Funnel 因此只能在复核队列里打转（结构上不可能实现 89→8→3）。
-    intel = _load(ROOT / "intelligence.json")
+    intel = _load(ARTIFACTS / "intelligence.json")
     events: list[Any] = []
     for e in (intel.get("events") or []):
         events.append((e, "intelligence"))

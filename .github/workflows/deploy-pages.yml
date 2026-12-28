@@ -35,6 +35,12 @@ jobs:
         uses: actions/checkout@v5
 
       # 与 deploy-cloudflare.yml 一致：部署时由 intelligence.json 重新生成分片。
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - name: Build intelligence shards (P0-1)
         run: python3 -m engine.intelligence_shards
 
@@ -42,14 +48,14 @@ jobs:
       - name: Inject feature UI assets + release marker
         run: python3 scripts/inject_ui_assets.py
 
-      # 关键：分片被 .gitignore 忽略，upload-pages-artifact 会将其排除。
-      # 仅在工作区暂存（不提交），让分片进入 Pages 产物，同时仓库体积不变。
-      - name: Force-include shards in Pages artifact (runner-local, not committed)
+      # 关键：artifacts/ 被 .gitignore 忽略，upload-pages-artifact 会将其排除。
+      # P4 后产物（含分片）统一在 artifacts/ 下，这里仅在工作区暂存（不提交），
+      # 让它们进入 Pages 产物 —— Pages 同时充当 Workers 的 CDN（见 data-cdn.js），
+      # 因此必须包含完整产物集，而仓库体积保持不变。
+      - name: Force-include artifacts in Pages artifact (runner-local, not committed)
         run: |
-          git add -f intelligence.summary.json intelligence.events.json 'intelligence.detail.*.json'
-          echo "staged shard files:"
-          git ls-files --cached --error-unmatch \
-            intelligence.summary.json intelligence.events.json 2>/dev/null || true
+          git add -f artifacts
+          echo "staged artifact files: $(git diff --cached --name-only | wc -l)"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

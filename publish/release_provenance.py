@@ -13,8 +13,8 @@ from pathlib import Path
 from decision.deployment_trend import attribute_deployment_trend
 from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
 
-from core.paths import ROOT
-OUTPUT = ROOT / "release_provenance.json"
+from core.paths import ARTIFACTS, ROOT
+OUTPUT = ARTIFACTS / "release_provenance.json"
 
 
 def _read_json(path: Path) -> dict:
@@ -65,7 +65,7 @@ def _normalize_deployment_status(*, deployment: dict, release_status: str = "pen
     return "pending"
 
 
-def build_provenance(*, source_commit: str, site_url: str, root: Path = ROOT) -> dict:
+def build_provenance(*, source_commit: str, site_url: str, root: Path = ARTIFACTS) -> dict:
     release_path = root / "release_manifest.json"
     audit_path = root / "audit_ledger.json"
     impact_path = root / "change_impact.json"
@@ -131,7 +131,7 @@ def build_provenance(*, source_commit: str, site_url: str, root: Path = ROOT) ->
     }
 
 
-def attach_deployment_verification(*, root: Path = ROOT) -> dict:
+def attach_deployment_verification(*, root: Path = ARTIFACTS) -> dict:
     """Update existing provenance with latest verification and derived trend only."""
     provenance_path = root / "release_provenance.json"
     deployment_path = root / "deployment_verification.json"

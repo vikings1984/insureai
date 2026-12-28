@@ -44,9 +44,18 @@ real_benchmark_v2_real_results.json
 #   * 部署时（deploy-cloudflare.yml）生成后交给 wrangler，不入库；
 #   * 本地/CI 生成后仅用于校验。
 # 提交它们只会让仓库每天再膨胀约 7.5 MB，与清理生成物的方向相反。
+# P4 后分片写入 artifacts/，仍沿用同一组规则（目录内 glob 兜底）。
 intelligence.summary.json
 intelligence.events.json
 intelligence.detail.*.json
+
+# 根级数据产物（P4 外置）
+# 仓库只保留 schema、生成器与前端；76 个运行期产物移出 Git 跟踪。
+# 内容指纹见 artifacts.lock.json（入库），取回用：
+#   python3 scripts/artifacts_store.py restore
+artifacts/
+artifacts.bundle.tar.gz
+.artifacts-restore-*.tar.gz
 
 # Atomic Publish build temp (regenerated every run; never committed)
 staging/

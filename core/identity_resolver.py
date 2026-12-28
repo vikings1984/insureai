@@ -31,10 +31,10 @@ from core.event_registry import (
     load_registry as _er_load_registry,
 )
 
-from core.paths import ROOT
-REGISTRY = ROOT / "canonical_events.json"
-FINGERPRINT_MAP = ROOT / "resolver_fingerprint_map.json"
-REPORT = ROOT / "resolver_report.json"
+from core.paths import ARTIFACTS, ROOT
+REGISTRY = ARTIFACTS / "canonical_events.json"
+FINGERPRINT_MAP = ARTIFACTS / "resolver_fingerprint_map.json"
+REPORT = ARTIFACTS / "resolver_report.json"
 
 VERSION = "ir-v1.1"  # X2：新增分区感知解析（partition_classify / resolve_with_partition / 跨 domain 合并门 / generic_review）
 PRINCIPLE = (
@@ -146,15 +146,15 @@ def collect_references() -> list[str]:
     覆盖：p2_daily_brief.brief / review_queue.items / second_brain.entity_threads。
     """
     refs: set[str] = set()
-    db = _load(ROOT / "p2_daily_brief.json")
+    db = _load(ARTIFACTS / "p2_daily_brief.json")
     for e in (db.get("brief") or []):
         if e.get("event_id"):
             refs.add(str(e["event_id"]))
-    rq = _load(ROOT / "review_queue.json")
+    rq = _load(ARTIFACTS / "review_queue.json")
     for e in (rq.get("items") or []):
         if e.get("event_id"):
             refs.add(str(e["event_id"]))
-    sb = _load(ROOT / "second_brain.json")
+    sb = _load(ARTIFACTS / "second_brain.json")
     for th in (sb.get("entity_threads") or []):
         for ev in (th.get("events") or []):
             if ev.get("event_id"):
@@ -253,7 +253,7 @@ def build_report(
     if refs is None:
         refs = collect_references()
     if entity_threads is None:
-        entity_threads = _load(ROOT / "second_brain.json").get("entity_threads") or []
+        entity_threads = _load(ARTIFACTS / "second_brain.json").get("entity_threads") or []
 
     resolved = resolve_references(refs, registry)
     unresolved = sorted(r for r, c in resolved.items() if not c)
@@ -336,7 +336,7 @@ def build_artifacts(generated_at: str | None = None) -> dict:
     """扫描既有 artifact → 构建并落盘 resolver_report.json（+ 确保 fingerprint 映射基线）。"""
     _ensure_fingerprint_map()
     registry = load_registry()
-    entity_threads = _load(ROOT / "second_brain.json").get("entity_threads") or []
+    entity_threads = _load(ARTIFACTS / "second_brain.json").get("entity_threads") or []
     report = build_report(entity_threads=entity_threads, registry=registry, generated_at=generated_at)
     validate(report)
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

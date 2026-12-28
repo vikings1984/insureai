@@ -6,7 +6,7 @@
   const mount = document.querySelector('main') || document.body;
   mount.prepend(output);
 
-  fetch('action_triggers.json', { cache: 'no-store' })
+  fetch('artifacts/action_triggers.json', { cache: 'no-store' })
     .then(r => r.ok ? r.json() : Promise.reject(new Error('trigger data unavailable')))
     .then(data => {
       const rows = Array.isArray(data.results) ? data.results.slice(0, 8) : [];

@@ -14,9 +14,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.paths import ROOT
-INTEL = ROOT / "intelligence.json"
-OUTPUT = ROOT / "decisions_ledger.json"
+from core.paths import ARTIFACTS, ROOT
+INTEL = ARTIFACTS / "intelligence.json"
+OUTPUT = ARTIFACTS / "decisions_ledger.json"
 MIN_SAMPLE = 30
 VERSION = "ledger-v1.0"
 

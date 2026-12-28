@@ -173,7 +173,7 @@ function seedPositions(){
 
 /* ---------- 数据 ---------- */
 async function load(){
-  const r=await fetch('./kg_viz.json?t='+Date.now(),{cache:'no-store'});
+  const r=await fetch('./artifacts/kg_viz.json?t='+Date.now(),{cache:'no-store'});
   if(!r.ok) throw Error('kg_viz.json → HTTP '+r.status);
   DOC=await r.json();
   ALL_NODES=DOC.nodes; ALL_EDGES=DOC.edges;

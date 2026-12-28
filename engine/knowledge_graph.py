@@ -15,11 +15,11 @@ try:
 except Exception:  # 解析层不可用时 KG 仍可构建（回退 event_id，不阻断）
     er = None
 
-from core.paths import ROOT
-INTELLIGENCE = ROOT / "intelligence.json"
-CLAIMS = ROOT / "claims.json"
-CANONICAL = ROOT / "canonical_events.json"
-OUTPUT = ROOT / "knowledge_graph.json"
+from core.paths import ARTIFACTS, ROOT
+INTELLIGENCE = ARTIFACTS / "intelligence.json"
+CLAIMS = ARTIFACTS / "claims.json"
+CANONICAL = ARTIFACTS / "canonical_events.json"
+OUTPUT = ARTIFACTS / "knowledge_graph.json"
 
 NODE_TYPES = {"Company", "Person", "Product", "Event", "Regulation", "Claim", "Evidence", "Topic"}
 REL_TYPES = {"PARTICIPATES_IN", "MENTIONS", "ABOUT", "SUPPORTS", "CONTRADICTS", "EVIDENCES", "RELATED_TO", "GOVERNS", "INVOLVES"}

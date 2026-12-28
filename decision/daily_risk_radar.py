@@ -7,9 +7,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
 from decision.deployment_risk import build_deployment_risk
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT, artifact
 def _load(name: str, default):
-    path = ROOT / name
+    path = artifact(name)
     if not path.exists(): return default
     try: return json.loads(path.read_text(encoding='utf-8') )
     except Exception: return default
@@ -64,5 +64,5 @@ def build_radar(credibility=None, intelligence=None, impacts=None, backlog=None,
     return {'version':ARTIFACT_VERSIONS['daily_risk_radar.json'],'generated_at':datetime.now(timezone.utc).isoformat(),'status':credibility_status,'principle':'雷达只排序已有风险信号；部署风险与趋势归因只影响人工注意力与发布可信度，不重新评分、不修改原始决策、不自动执行行动。','items':candidates[:30],'summary':{'items':len(candidates),'top_attention_score':candidates[0]['attention_score'] if candidates else 0,'credibility_status':credibility_status,'impacted_event_count':len(impact_events),'deployment_attention':deployment_attention,'deployment_classification':deployment_classification}}
 
 def main():
-    result=build_radar(deployment=_load('deployment_verification.json',{}), deployment_history=_load('deployment_verification_history.json',[])); (ROOT/'daily_risk_radar.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); print(f"Daily risk radar: {len(result['items'])} items")
+    result=build_radar(deployment=_load('deployment_verification.json',{}), deployment_history=_load('deployment_verification_history.json',[])); (ARTIFACTS / 'daily_risk_radar.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8'); print(f"Daily risk radar: {len(result['items'])} items")
 if __name__=='__main__': main()

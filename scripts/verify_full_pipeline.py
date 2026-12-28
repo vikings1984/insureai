@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from core.paths import ARTIFACTS  # noqa: E402
 
 ANALYTICAL_STEPS = [
     [sys.executable, "-m", "engine.intelligence"],
@@ -73,9 +75,9 @@ def smoke_collect(limit: int) -> None:
 def validate_release() -> None:
     import json
 
-    manifest = json.loads((ROOT / "release_manifest.json").read_text(encoding="utf-8"))
-    provenance = json.loads((ROOT / "release_provenance.json").read_text(encoding="utf-8"))
-    audit = json.loads((ROOT / "audit_ledger.json").read_text(encoding="utf-8"))
+    manifest = json.loads((ARTIFACTS / "release_manifest.json").read_text(encoding="utf-8"))
+    provenance = json.loads((ARTIFACTS / "release_provenance.json").read_text(encoding="utf-8"))
+    audit = json.loads((ARTIFACTS / "audit_ledger.json").read_text(encoding="utf-8"))
     gate = manifest.get("production_quality_gate") or {}
 
     assert manifest["quality_status"] == "passed", manifest

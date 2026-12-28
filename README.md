@@ -146,8 +146,21 @@ Decision
 | `.github/workflows/` | 采集、研究、测试和发布流水线 |
 | `docs/PRODUCT_ARCHITECTURE.md` | 产品与技术架构说明 |
 | `docs/P1_LAYERING_PLAN.md` | 目录分层改造方案与执行记录 |
+| `docs/P4_ARTIFACT_EXTERNALIZATION.md` | 数据产物外置（移出 Git 跟踪）方案与执行记录 |
 
-所有 Python 模块统一用 `python3 -m <包>.<模块>` 运行；数据产物（`*.json`）仍在仓库根，与代码分层解耦。
+所有 Python 模块统一用 `python3 -m <包>.<模块>` 运行。
+
+数据产物（`data.json`、`intelligence.json` 等 76 个 `*.json`）**不在 Git 里**，
+统一位于 `artifacts/`（`.gitignore` 忽略），内容指纹记录在 `artifacts.lock.json`。
+
+```bash
+python3 scripts/artifacts_store.py restore   # 从 GitHub Release 取回产物（本地首次运行前执行）
+python3 scripts/artifacts_store.py verify    # 校验产物与 lock 一致
+python3 scripts/artifacts_store.py pack      # 重算 lock 并打包 bundle
+python3 scripts/artifacts_store.py publish   # 上传 bundle（CI 用）
+```
+
+前端从 `./artifacts/<name>.json` 读取；Workers 只上传 `dist/`，其 `dist/artifacts/` 仅含首屏分片。
 
 ## 快速开始
 

@@ -40,12 +40,12 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
 GOLD = os.path.join(HERE, "benchmarks", "real_v2", "gold_real.json")
-INTEL = os.path.join(HERE, "intelligence.json")
-CANONICAL = os.path.join(HERE, "canonical_events.json")
-OUTPUT = os.path.join(HERE, "gold_ce_bridge.json")
+INTEL = os.path.join(str(ARTIFACTS), "intelligence.json")
+CANONICAL = os.path.join(str(ARTIFACTS), "canonical_events.json")
+OUTPUT = os.path.join(str(ARTIFACTS), "gold_ce_bridge.json")
 
 VERSION = "gold-ce-bridge-v1.0"
 

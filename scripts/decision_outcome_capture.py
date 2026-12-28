@@ -35,8 +35,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from decision import decision_outcome as do  # noqa: E402
+from core.paths import ARTIFACTS  # noqa: E402
 
-LEDGER = os.path.join(ROOT, "decisions_ledger.json")
+LEDGER = os.path.join(str(ARTIFACTS), "decisions_ledger.json")
 
 
 def _ledger_event_ids() -> list[str]:

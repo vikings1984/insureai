@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
-from core.paths import ROOT
-ATTRIBUTION = ROOT / "feedback_attribution.json"
-KG = ROOT / "knowledge_graph.json"
-OUTPUT = ROOT / "module_health.json"
+from core.paths import ARTIFACTS, ROOT
+ATTRIBUTION = ARTIFACTS / "feedback_attribution.json"
+KG = ARTIFACTS / "knowledge_graph.json"
+OUTPUT = ARTIFACTS / "module_health.json"
 MODULES = ("event", "trust", "claims", "temporal", "decision", "counterfactual", "scenario", "knowledge_graph", "unknown")
 
 def _module_rows(doc: dict):

@@ -8,9 +8,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
+
+ARTIFACT_ROOT = ARTIFACTS
 def _load(name: str, default):
-    path = ROOT / name
+    path = ARTIFACT_ROOT / name
     if not path.exists():
         return default
     try:
@@ -216,7 +218,7 @@ def build_credibility() -> dict:
 
 def main() -> None:
     output = build_credibility()
-    (ROOT / "decision_credibility.json").write_text(
+    (ARTIFACT_ROOT / "decision_credibility.json").write_text(
         json.dumps(output, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )

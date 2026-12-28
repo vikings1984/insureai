@@ -21,9 +21,9 @@ from core.contract import ARTIFACT_VERSIONS
 from engine.intelligence import _event_similarity
 from engine.radar import TOPIC_LABELS
 
-from core.paths import ROOT
-INPUT = ROOT / "intelligence.json"
-OUTPUT = ROOT / "radar.json"
+from core.paths import ARTIFACTS, ROOT
+INPUT = ARTIFACTS / "intelligence.json"
+OUTPUT = ARTIFACTS / "radar.json"
 
 CLUSTER_SIMILARITY = 0.45
 WINDOW_DAYS = 30

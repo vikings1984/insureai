@@ -37,8 +37,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.paths import ROOT
-OUTPUT_PATH = ROOT / "second_brain.json"
+from core.paths import ARTIFACTS, ROOT
+OUTPUT_PATH = ARTIFACTS / "second_brain.json"
 
 VERSION = "sb-v1.1"
 
@@ -360,21 +360,21 @@ def run(
     out_path: Path | None = None,
     persist: bool = True,
 ) -> dict[str, Any]:
-    state = _load(state_path or ROOT / "p2_state.json")
-    queue = _load(queue_path or ROOT / "review_queue.json")
-    brief = _load(brief_path or ROOT / "p2_daily_brief.json")
-    pm = _load(pm_path or ROOT / "p2_personal_memory.json")
+    state = _load(state_path or ARTIFACTS / "p2_state.json")
+    queue = _load(queue_path or ARTIFACTS / "review_queue.json")
+    brief = _load(brief_path or ARTIFACTS / "p2_daily_brief.json")
+    pm = _load(pm_path or ARTIFACTS / "p2_personal_memory.json")
 
     # 图谱可选：缺它只是派不出实体时间线，角色视图照常产出
     graph: dict | None = None
-    gp = graph_path or ROOT / "knowledge_graph.json"
+    gp = graph_path or ARTIFACTS / "knowledge_graph.json"
     if gp.exists():
         graph = json.loads(gp.read_text(encoding="utf-8"))
 
     # S1 Canonical Event Registry（可选）：提供 event_id → canonical_event_id 的 FK 解析。
     # 缺失时实体时间线退化为 name 兜底，不影响角色视图产出（fail-soft）。
     by_event_id: dict[str, str] | None = None
-    cp = ce_path or ROOT / "canonical_events.json"
+    cp = ce_path or ARTIFACTS / "canonical_events.json"
     if cp.exists():
         by_event_id = json.loads(cp.read_text(encoding="utf-8")).get("by_event_id")
 

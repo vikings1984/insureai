@@ -40,9 +40,9 @@ from urllib.parse import urlparse
 
 from ingest import collect  # 复用零依赖工具（collect.py 有 __main__ 守卫，import 安全）
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-RESEARCH_PATH = os.path.join(HERE, "research.json")
+RESEARCH_PATH = os.path.join(str(ARTIFACTS), "research.json")
 TIMEOUT = 15
 
 # layer -> 中文 source_type（写入条的 source_type 字段，与前端徽章色对应：

@@ -15,6 +15,7 @@ from pathlib import Path
 from p2 import p2_import_feedback
 from p2 import p2_intelligence
 
+from core.paths import ARTIFACTS
 ROOT = Path(__file__).resolve().parents[1]
 _PAIR = re.compile(r"\[\s*'([a-z_]+)'\s*,\s*'[^']*'\s*\]")
 
@@ -109,7 +110,7 @@ class S6ReplayWiringTests(unittest.TestCase):
     def test_replay_artifact_exists(self):
         """回放产物必须存在且为 replay-v1.0 schema，否则详情页会静默降级。"""
         import json
-        path = ROOT / "event_replays.json"
+        path = ARTIFACTS / "event_replays.json"
         self.assertTrue(path.exists(), "event_replays.json 缺失（replay_projection.py 未运行）")
         data = json.loads(path.read_text(encoding="utf-8"))
         self.assertIn("replays", data, "event_replays.json 缺少 replays 字段")

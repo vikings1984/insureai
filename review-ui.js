@@ -239,10 +239,10 @@
 
   function boot() {
     var s = load();
-    var pState = fetch('p2_state.json?t=' + Date.now(), { cache: 'no-store' })
+    var pState = fetch('artifacts/p2_state.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : { feedback: [], monitoring: [], watchlists: [] }; })
       .catch(function () { return { feedback: [], monitoring: [], watchlists: [] }; });
-    var pQueue = fetch('review_queue.json?t=' + Date.now(), { cache: 'no-store' })
+    var pQueue = fetch('artifacts/review_queue.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
     Promise.all([pQueue, pState]).then(function (res) {

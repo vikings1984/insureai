@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from core.paths import ROOT
-SCENARIO = ROOT / "scenario.json"
-AVAIL = ROOT / "evidence_availability.json"
+from core.paths import ARTIFACTS, ROOT
+SCENARIO = ARTIFACTS / "scenario.json"
+AVAIL = ARTIFACTS / "evidence_availability.json"
 OUTPUT = ROOT / "scenario_evidence.json"
 
 

@@ -6,7 +6,9 @@ import json
 from pathlib import Path
 
 INDEX = Path("index.html")
-MANIFEST = Path("release_manifest.json")
+_ROOT_MANIFEST = Path("release_manifest.json")
+# P4：产物已外置到 artifacts/；dist 构建时仍可能带根级副本，故两级查找。
+MANIFEST = _ROOT_MANIFEST if _ROOT_MANIFEST.exists() else Path("artifacts/release_manifest.json")
 
 TAGS = [
     '<script src="intelligence-ui.js" defer></script>',

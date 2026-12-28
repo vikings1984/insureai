@@ -25,6 +25,12 @@ jobs:
           ref: ${{ github.ref_name }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
@@ -33,19 +39,18 @@ jobs:
       - name: Collect research reports
         run: python3 -m ingest.collect_research
 
-      - name: Commit research.json
+      # P4：research.json 已移出 Git，改为回写产物包并重新发布；
+      # 该文件由 Pages CDN 提供（见 data-cdn.js），因此需要显式派发部署。
+      - name: Publish research artifact (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          git config user.name "insureai-bot"
-          git config user.email "bot@insureai.local"
-          if [ -n "$(git status --porcelain research.json)" ]; then
-            git add research.json
-            git commit -m "chore: auto-collect research reports $(date +%F)"
-          else
-            echo "no changes"
-          fi
-
-      - name: Push (triggers GitHub Pages redeploy)
-        run: git push origin HEAD:${{ github.ref_name }}
+          python3 scripts/artifacts_store.py pack
+          python3 scripts/artifacts_store.py publish
+          for wf in deploy-pages.yml deploy-cloudflare.yml; do
+            gh workflow run "$wf" --ref "${{ github.ref_name }}" || echo "WARN: failed to dispatch $wf" >&2
+          done
 
       - name: Notify on failure
         if: failure()

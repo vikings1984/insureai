@@ -40,10 +40,10 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-DATA = os.path.join(HERE, "data.json")
-OUTPUT = os.path.join(HERE, "source_os.json")
+DATA = os.path.join(str(ARTIFACTS), "data.json")
+OUTPUT = os.path.join(str(ARTIFACTS), "source_os.json")
 
 VERSION = "source-os-v1.0"
 

@@ -4,8 +4,8 @@ on:
   push:
     branches: [insureai]
     paths:
-      - 'intelligence.json'
-      - 'claims.json'
+      # P4：intelligence/claims 已移出 Git，改按生成器与清单变化触发。
+      - 'artifacts.lock.json'
       - 'engine/knowledge_graph.py'
       - 'knowledge_graph.schema.json'
       - 'scripts/build_kg_viz.py'
@@ -19,6 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -30,7 +36,7 @@ jobs:
           import json
           from pathlib import Path
           from core.contract import ARTIFACT_VERSIONS
-          graph=json.loads(Path('knowledge_graph.json').read_text(encoding='utf-8'))
+          graph=json.loads(Path('artifacts/knowledge_graph.json').read_text(encoding='utf-8'))
           schema=json.loads(Path('knowledge_graph.schema.json').read_text(encoding='utf-8'))
           assert graph['graph'] == 'insureai_traceable_knowledge_graph'
           assert graph['version'] == ARTIFACT_VERSIONS['knowledge_graph.json']
@@ -59,14 +65,11 @@ jobs:
       - name: KG viz sampling regression
         run: python3 -m unittest tests.test_build_kg_viz -v
 
-      - name: Commit graph artifact
+      # P4：图谱产物已外置，改为回写产物包并重新发布，不再往 Git 提交 JSON。
+      - name: Publish refreshed graph artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          git config user.name "insureai-bot"
-          git config user.email "bot@insureai.local"
-          if [ -n "$(git status --porcelain knowledge_graph.json kg_viz.json)" ]; then
-            git add knowledge_graph.json kg_viz.json
-            git commit -m "chore: refresh knowledge graph + viz sample [skip ci]"
-            git push origin HEAD:${{ github.ref_name }}
-          else
-            echo "no graph changes"
-          fi
+          python3 scripts/artifacts_store.py pack
+          python3 scripts/artifacts_store.py publish

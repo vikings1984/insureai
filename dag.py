@@ -35,8 +35,10 @@ import sys
 import time
 from datetime import datetime, timezone
 
+from core.paths import ARTIFACTS
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPORT_PATH = os.path.join(HERE, "dag_run.json")
+REPORT_PATH = str(ARTIFACTS / "dag_run.json")
 
 
 def _node(nid, name, cmd, requires=None, produces=None):
@@ -229,7 +231,7 @@ def select(mode: str | None, target: str | None) -> list[str]:
 def missing_requires(node: dict) -> list[str]:
     """返回该节点声明的 requires 中尚不存在的文件（容错 None / 缺键）。"""
     return [f for f in (node.get("requires") or [])
-            if not os.path.exists(os.path.join(HERE, f))]
+            if not os.path.exists(os.path.join(str(ARTIFACTS), f))]
 
 
 def run(ids: list[str], keep_going: bool = False, dry_run: bool = False) -> dict:

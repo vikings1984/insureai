@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from decision.decision import build_decisions
-from core.paths import ROOT
-INTEL = ROOT / 'intelligence.json'
-OUTPUT = ROOT / 'counterfactual.json'
+from core.paths import ARTIFACTS, ROOT
+INTEL = ARTIFACTS / 'intelligence.json'
+OUTPUT = ARTIFACTS / 'counterfactual.json'
 def _decision_by_event(events, temporal):
     rows = build_decisions(events, temporal, 'executive')
     return {str(x.get('event_id')): x for x in rows}

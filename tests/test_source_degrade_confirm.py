@@ -40,13 +40,13 @@ class TestSourceDegradeConfirm(unittest.TestCase):
         }})
         if ledger is not None:
             _write(d, "source_degrade_ledger.json", ledger)
-        self._orig = observability.HERE
-        observability.HERE = d
+        self._orig = observability.ARTIFACT_ROOT
+        observability.ARTIFACT_ROOT = d
         return d
 
     def tearDown(self):
         if hasattr(self, "_orig"):
-            observability.HERE = self._orig
+            observability.ARTIFACT_ROOT = self._orig
 
     def test_default_status_suggested(self):
         self._setup()
