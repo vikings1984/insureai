@@ -173,14 +173,17 @@ python3 scripts/artifacts_store.py verify
 | 完全回退本 PR | `git revert <merge-commit>`：产物回到根、CI 回到 `git commit` 整包、前端回到无前缀 URL。**注意**：若已 merge 且流水线已按新方式跑过，需先 `restore` 再 revert |
 | 存储后端切换 | `INSUREAI_ARTIFACT_BUNDLE=<本地/URL bundle>` 或 `INSUREAI_ARTIFACT_ROOT=<挂载目录>`，不改代码 |
 
-## 7. 待决事项（未执行，需确认）
+## 7. 状态与待决事项
 
-1. **首次 bootstrap**：`artifacts-latest` Release 目前不存在。首次 `restore` 会 fail-closed
-   并给出操作提示。需要授权在 `vikings1984/insureai` 上创建该 Release 并上传 bundle
-   （7.5 MB，公开可下载）。备选：改用 R2（新增服务与凭据）或先用 `INSUREAI_ARTIFACT_BUNDLE` 过渡。
-2. **历史体积回收**：`.git` 中已累计约 110 MB × 多日产物历史。回收需要改写历史 + force push，
-   **本 PR 未做**。建议单独评审：`git filter-repo` 剔除法 + 全量 force push，
-   影响所有协作者的 clone、PR 引用与镜像。
+1. **首次 bootstrap：已完成（2026-12-29）**。已在 `vikings1984/insureai` 创建
+   `artifacts-latest` Release 并上传 `artifacts.bundle.tar.gz`（7,808,510 B）。
+   干净 clone（`--depth 1`）+ `artifacts_store.py restore` 实测：
+   `{"status":"restored","count":76}`，随后全量测试 **1086 用例仅 BL-001 失败**、
+   `dag.py plan` 仍为 `count=35 acyclic=True` —— 即 CI 的"取回 → 测试"链路可用。
+   Release 地址：`https://github.com/vikings1984/insureai/releases/tag/artifacts-latest`。
+2. **历史体积回收：仍不在本轮范围，未执行**。`.git` 中已累计多日产物历史；回收需
+   `git filter-repo` + force push，影响所有协作者的 clone、PR 引用与镜像，需单独立项评审。
 3. **并发写产物**：`daily-collect`、`deploy-cloudflare`、`deployment-verification`、
    `knowledge-graph`、`weekly-research` 都会 `publish` 整包。当前用 `--clobber` 后写覆盖先写，
    与既有"后 push 覆盖"语义一致；若需严格串行，可加 `concurrency` 或改为按文件上传。
+
