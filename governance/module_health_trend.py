@@ -7,10 +7,10 @@ import json
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
 
-from core.paths import ROOT
-CURRENT = ROOT / "module_health.json"
-HISTORY = ROOT / "module_health_history.json"
-OUTPUT = ROOT / "module_health_trend.json"
+from core.paths import ARTIFACTS, ROOT
+CURRENT = ARTIFACTS / "module_health.json"
+HISTORY = ARTIFACTS / "module_health_history.json"
+OUTPUT = ARTIFACTS / "module_health_trend.json"
 
 
 def _load(path: Path) -> dict:

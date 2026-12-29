@@ -32,11 +32,13 @@ from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+from core.paths import ARTIFACTS  # noqa: E402
 
 REPLAY_FRAMEWORK = os.path.join(ROOT, "governance", "replay_framework.py")
-BASELINE_PATH = os.path.join(ROOT, "replay_baseline.json")
-RESULT_PATH = os.path.join(ROOT, "replay_result.json")
-REPORT_PATH = os.path.join(ROOT, "replay_compare_report.json")
+BASELINE_PATH = os.path.join(str(ARTIFACTS), "replay_baseline.json")
+RESULT_PATH = os.path.join(str(ARTIFACTS), "replay_result.json")
+REPORT_PATH = os.path.join(str(ARTIFACTS), "replay_compare_report.json")
 
 # 观察期截止：在此之前 replay 回归只告警不阻断；之后成为发布硬门。
 REPLAY_GATE_ENFORCE_FROM = "2026-10-14"
@@ -95,7 +97,7 @@ def main(argv: list[str]) -> int:
             print(f"[replay_gate] 基线播种失败：{e}", file=sys.stderr)
 
     # 2) 跑重放（P1-1：区分「数据不可达」与「代码/回归错误」）
-    data_unavailable = not os.path.exists(os.path.join(ROOT, "data.json"))
+    data_unavailable = not os.path.exists(os.path.join(str(ARTIFACTS), "data.json"))
     replay_ok = True
     try:
         rf.save_result(rf.build_document(rf.execute_replay()))

@@ -13,10 +13,12 @@ import sys
 from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, str(ROOT))
+from core.paths import ARTIFACTS  # noqa: E402
 
 
 def main() -> int:
-    graph = json.loads(Path(os.path.join(ROOT, "knowledge_graph.json")).read_text(encoding="utf-8"))
+    graph = json.loads(Path(os.path.join(str(ARTIFACTS), "knowledge_graph.json")).read_text(encoding="utf-8"))
     assert graph["graph"] == "insureai_traceable_knowledge_graph"
     assert graph["stats"]["node_count"] == len(graph["nodes"])
     assert graph["stats"]["edge_count"] == len(graph["edges"])

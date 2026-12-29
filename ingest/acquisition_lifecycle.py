@@ -23,10 +23,10 @@ from typing import Any
 
 from core.event_registry import load_registry, upsert, validate as _validate_registry
 
-from core.paths import ROOT
-REGISTRY = ROOT / "canonical_events.json"
-CLAIMS = ROOT / "claims.json"
-REPORT = ROOT / "lifecycle_report.json"
+from core.paths import ARTIFACTS, ROOT
+REGISTRY = ARTIFACTS / "canonical_events.json"
+CLAIMS = ARTIFACTS / "claims.json"
+REPORT = ARTIFACTS / "lifecycle_report.json"
 
 VERSION = "lc-v1.1"
 

@@ -5,11 +5,9 @@ on:
   push:
     branches: [insureai]
     paths:
-      - release_manifest.json
-      - audit_ledger.json
-      - release_provenance.json
-      - change_impact.json
-      - release_provenance.py
+      # P4：产物已移出 Git，改按产物清单与生成器变化触发。
+      - artifacts.lock.json
+      - publish/release_provenance.py
       - tests/test_release_provenance.py
       - .github/workflows/release-provenance.yml
   workflow_dispatch:
@@ -21,6 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -35,10 +39,10 @@ jobs:
           import os
           from pathlib import Path
           from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
-          path = Path('release_provenance.json')
+          path = Path('artifacts/release_provenance.json')
           event = os.environ['EVENT_NAME']
           if not path.exists():
-              assert event == 'pull_request', 'release_provenance.json missing on non-PR event'
+              assert event == 'pull_request', 'artifacts/release_provenance.json missing on non-PR event'
               print('PR validation: runtime provenance not present yet; contract deferred to push validation')
               raise SystemExit(0)
           p = json.loads(path.read_text(encoding='utf-8'))

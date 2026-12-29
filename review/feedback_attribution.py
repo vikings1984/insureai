@@ -7,10 +7,10 @@ from collections import Counter
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
 
-from core.paths import ROOT
-OUTPUT = ROOT / "feedback_attribution.json"
+from core.paths import ARTIFACTS, ROOT
+OUTPUT = ARTIFACTS / "feedback_attribution.json"
 LABELS = ROOT / "review_labels.json"
-QUEUE = ROOT / "review_queue.json"
+QUEUE = ARTIFACTS / "review_queue.json"
 
 MODULES = ("event", "trust", "claims", "temporal", "decision", "counterfactual", "scenario")
 

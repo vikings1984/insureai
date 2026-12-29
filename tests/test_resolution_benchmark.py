@@ -15,9 +15,10 @@ import unittest
 from core import identity_resolver as ir
 from governance import resolution_benchmark as rb
 
+from core.paths import ARTIFACTS
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SECOND_BRAIN = os.path.join(ROOT, "second_brain.json")
+SECOND_BRAIN = os.path.join(str(ARTIFACTS), "second_brain.json")
 
 
 def _threads():

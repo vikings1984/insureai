@@ -6,8 +6,10 @@ import hashlib, json
 from datetime import datetime, timezone
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS, SCHEMA_VERSIONS
-from core.paths import ROOT
-OUTPUT = ROOT / "audit_ledger.json"
+from core.paths import ARTIFACTS, ROOT
+
+ARTIFACT_ROOT = ARTIFACTS
+OUTPUT = ARTIFACT_ROOT / "audit_ledger.json"
 STAGES = (
     ("collect", "data.json", "collector"),
     ("intelligence", "intelligence.json", "intelligence"),
@@ -67,7 +69,7 @@ def _counts(path: Path) -> dict:
 def build_ledger() -> dict:
     records = []
     for stage, filename, producer in STAGES:
-        path = ROOT / filename
+        path = ARTIFACT_ROOT / filename
         if path.exists():
             records.append({
                 "stage": stage,
@@ -77,7 +79,7 @@ def build_ledger() -> dict:
                 "counts": _counts(path),
             })
     release = {}
-    release_path = ROOT / "release_manifest.json"
+    release_path = ARTIFACT_ROOT / "release_manifest.json"
     if release_path.exists():
         try:
             release = json.loads(release_path.read_text(encoding="utf-8"))

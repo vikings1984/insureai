@@ -97,9 +97,9 @@ class TestClosureAndRequires(unittest.TestCase):
         node = {"requires": ["definitely_not_a_real_file_xyz.json"]}
         self.assertEqual(len(dag.missing_requires(node)), 1)
         self.assertEqual(dag.missing_requires({"requires": []}), [])
-        # 真实存在的仓库文件应被识别为已就绪
-        if os.path.exists(os.path.join(dag.HERE, "dag.py")):
-            self.assertEqual(dag.missing_requires({"requires": ["dag.py"]}), [])
+        # 真实存在的数据产物应被识别为已就绪（P4 后 requires 一律相对 artifacts/）
+        if os.path.exists(os.path.join(str(dag.ARTIFACTS), "data.json")):
+            self.assertEqual(dag.missing_requires({"requires": ["data.json"]}), [])
 
     def test_missing_requires_tolerates_empty_and_none(self):
         # 未声明 / 声明为 None 的节点不应报错，也不应被当成"缺上游"而阻断

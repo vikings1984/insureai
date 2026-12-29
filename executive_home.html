@@ -119,7 +119,7 @@ body{margin:0}
     </section>
     <section class="card">
       <div class="title">语义变化 <span id="c-chg" class="badge"></span>
-        <span class="kg-open"><a class="btn" href="./p2_alerts.json">S4 原始</a></span></div>
+        <span class="kg-open"><a class="btn" href="./artifacts/p2_alerts.json">S4 原始</a></span></div>
       <div id="chg" class="list"></div>
     </section>
     <section class="card">
@@ -164,19 +164,19 @@ async function get(u){ const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'}
 
 function render(){
   Promise.all([
-    get('./p2_daily_brief.json'),
-    get('./review_queue.json'),
-    get('./p2_state.json'),
+    get('./artifacts/p2_daily_brief.json'),
+    get('./artifacts/review_queue.json'),
+    get('./artifacts/p2_state.json'),
     // S4 语义告警：语义变化 行换源
-    get('./p2_alerts.json').catch(()=>null),
+    get('./artifacts/p2_alerts.json').catch(()=>null),
     // S5 决策漏斗：需决策 行换源
-    get('./decisions_pending.json').catch(()=>null),
+    get('./artifacts/decisions_pending.json').catch(()=>null),
     // 单一事实源：event_id → canonical_event_id 映射，事件卡统一锚定
-    get('./canonical_events.json').catch(()=>null),
+    get('./artifacts/canonical_events.json').catch(()=>null),
     // KG 单独降级
-    get('./knowledge_graph.json').catch(()=>null),
-    get('./p2_personal_memory.json').catch(()=>null),
-    get('./second_brain.json').catch(()=>null)
+    get('./artifacts/knowledge_graph.json').catch(()=>null),
+    get('./artifacts/p2_personal_memory.json').catch(()=>null),
+    get('./artifacts/second_brain.json').catch(()=>null)
   ]).then(([brief,queue,state,alerts,pending,canon,kg,mem,sb])=>{
     const B=brief.brief||[], Q=queue.items||[], W=(state.watchlists||[]).filter(w=>w.enabled!==false);
     // 单一事实源：所有事件卡以 canonical_event_id 为稳定锚点（S1 Registry 映射）

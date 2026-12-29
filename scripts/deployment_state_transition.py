@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 
-CURRENT = Path("deployment_verification.json")
-LATEST = Path("deployment_verification_latest.json")
-HISTORY = Path("deployment_verification_history.json")
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from core.paths import ARTIFACTS  # noqa: E402
+
+CURRENT = ARTIFACTS / "deployment_verification.json"
+LATEST = ARTIFACTS / "deployment_verification_latest.json"
+HISTORY = ARTIFACTS / "deployment_verification_history.json"
 
 STATE_FIELDS = (
     "status",

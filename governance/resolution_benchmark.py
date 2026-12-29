@@ -32,10 +32,10 @@ from datetime import datetime, timezone
 
 from core import identity_resolver as ir
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
 GOLD_PATH = os.path.join(HERE, "tests", "gold", "resolution_gold.json")
-SECOND_BRAIN = os.path.join(HERE, "second_brain.json")
+SECOND_BRAIN = os.path.join(str(ARTIFACTS), "second_brain.json")
 
 VERSION = "1.0"
 MIN_SHARED = 2
@@ -215,7 +215,7 @@ def main(argv: list[str]) -> int:
     out = run_benchmark()
     # 始终落盘报告（CI 可读、可审计；第六阶段 P0-4）
     try:
-        with open(os.path.join(HERE, "resolution_benchmark_report.json"), "w",
+        with open(os.path.join(str(ARTIFACTS), "resolution_benchmark_report.json"), "w",
                   encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, indent=2)
             f.write("\n")

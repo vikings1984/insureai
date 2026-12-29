@@ -19,6 +19,7 @@ import os
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+from core.paths import ARTIFACTS
 ROOT = os.path.dirname(HERE)
 WORKFLOW = os.path.join(ROOT, ".github", "workflows", "daily-collect.yml")
 
@@ -57,7 +58,7 @@ class TestDenominatorDisclosure(unittest.TestCase):
     """口径守卫：aging 与 compression 必须各自声明 basis + 交叉分母。"""
 
     def _obs(self):
-        path = os.path.join(ROOT, "observability.json")
+        path = os.path.join(str(ARTIFACTS), "observability.json")
         if not os.path.exists(path):
             self.skipTest("observability.json 未生成")
         with open(path, encoding="utf-8") as f:

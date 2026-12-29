@@ -38,10 +38,10 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-BASELINE_PATH = os.path.join(HERE, "replay_baseline.json")
-RESULT_PATH = os.path.join(HERE, "replay_result.json")
+BASELINE_PATH = os.path.join(str(ARTIFACTS), "replay_baseline.json")
+RESULT_PATH = os.path.join(str(ARTIFACTS), "replay_result.json")
 
 VERSION = "1.0"
 

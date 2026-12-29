@@ -7,8 +7,11 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from core.paths import ROOT
-OUTPUT = ROOT / "executive_terminal.json"
+from core.paths import ARTIFACTS, ROOT
+
+# 数据产物根（测试用 monkeypatch 替换此变量以隔离生产数据）
+ARTIFACT_ROOT = ARTIFACTS
+OUTPUT = ARTIFACT_ROOT / "executive_terminal.json"
 
 # P1-4 复核状态机的全部合法状态（用于分布展示，缺失状态补 0）
 REVIEW_STATUSES = (
@@ -30,7 +33,7 @@ SEVERITY_LABELS = {"critical": "严重", "warning": "警告", "info": "提示"}
 
 
 def load(name: str, default):
-    path = ROOT / name
+    path = ARTIFACT_ROOT / name
     if not path.exists():
         return default
     try:

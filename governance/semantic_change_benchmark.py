@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 
 from engine.semantic_alert import build, current_snapshot, validate
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
 GOLD_PATH = os.path.join(HERE, "tests", "gold", "semantic_change_gold.json")
 
@@ -160,7 +160,7 @@ def main(argv: list[str]) -> int:
     out = run_benchmark()
     # 始终落盘报告（CI 可读、可审计；第六阶段 P0-4）
     try:
-        with open(os.path.join(HERE, "semantic_change_benchmark_report.json"), "w",
+        with open(os.path.join(str(ARTIFACTS), "semantic_change_benchmark_report.json"), "w",
                   encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, indent=2)
             f.write("\n")

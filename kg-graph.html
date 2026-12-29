@@ -225,7 +225,7 @@ function renderGraph(){
 }
 
 function load(){
-  get('./knowledge_graph.json').then(g=>{
+  get('./artifacts/knowledge_graph.json').then(g=>{
     G=g;
     const topics=[...new Set(g.nodes.map(n=>n.topic).filter(Boolean))];
     const sel=document.getElementById('topic');

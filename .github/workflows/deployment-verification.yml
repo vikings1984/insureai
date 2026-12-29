@@ -26,6 +26,12 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: true
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -36,7 +42,7 @@ jobs:
           from pathlib import Path
           markers = set()
           for name in ("deployment_verification_history.json", "deployment_verification.json"):
-              path = Path(name)
+              path = Path("artifacts") / name
               if path.exists():
                   try:
                       row = json.loads(path.read_text(encoding="utf-8"))
@@ -71,45 +77,33 @@ jobs:
       - name: Bridge verification into release provenance
         if: always() && steps.transition.outputs.state_changed == 'true'
         run: |
-          if [ -f deployment_verification.json ] && [ -f release_provenance.json ]; then
+          if [ -f artifacts/deployment_verification.json ] && [ -f artifacts/release_provenance.json ]; then
             python3 -c "from publish.release_provenance import attach_deployment_verification; attach_deployment_verification(); print('Release provenance updated')"
           else
             echo "Provenance bridge skipped: optional artifact missing"
           fi
-      - name: Commit deployment state transition + optional provenance + history
+      # P4：状态不再提交到 Git，改为回写产物包并重新发布（下一轮 restore 可见）。
+      - name: Publish deployment state transition (P4)
         if: always() && steps.transition.outputs.state_changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          git config user.name "insureai-bot"
-          git config user.email "bot@insureai.local"
-          files="deployment_verification.json deployment_verification_history.json"
-          [ -f release_provenance.json ] && files="$files release_provenance.json"
-          if [ -n "$(git status --porcelain $files)" ]; then
-            git add $files
-            git commit -m "chore: record deployment state transition [skip ci]" || echo 'nothing to commit'
-            git fetch origin "${{ github.ref_name }}"
-            if git rebase "origin/${{ github.ref_name }}"; then
-              git push origin HEAD:${{ github.ref_name }}
-            else
-              echo 'Remote already advanced with concurrent verification state; discarding local commit'
-              git rebase --abort
-              git reset --merge
-            fi
-          else
-            echo "No deployment state changes to commit"
-          fi
+          python3 scripts/artifacts_store.py pack
+          python3 scripts/artifacts_store.py publish
       - name: Upload latest verification heartbeat
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: deployment-verification-${{ github.run_id }}
-          path: deployment_verification_latest.json
+          path: artifacts/deployment_verification_latest.json
           if-no-files-found: error
       - name: Enforce liveness
         if: env.DEPLOYMENT_URL != ''
         run: |
           python3 - <<'PY'
           import json
-          result = json.load(open('deployment_verification_latest.json'))
+          result = json.load(open('artifacts/deployment_verification_latest.json'))
           # `stale` means reachable and serving a release we actually published,
           # just not the newest marker: the new one is still propagating. That
           # is not an outage. Anything else, including an unknown marker, is.

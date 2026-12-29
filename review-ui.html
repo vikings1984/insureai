@@ -79,7 +79,7 @@ main{display:block}
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; });
   }
-  Promise.all([get('review_queue.json'), get('p2_state.json')]).then(function (res) {
+  Promise.all([get('artifacts/review_queue.json'), get('artifacts/p2_state.json')]).then(function (res) {
     var q = res[0], st = res[1] || {};
     var lp = localPending();
     var cells = [

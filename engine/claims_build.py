@@ -9,10 +9,10 @@ from pathlib import Path
 from engine.claims import build_claims
 from core.contract import ARTIFACT_VERSIONS
 
-from core.paths import ROOT
-INTEL = ROOT / "intelligence.json"
-DATA = ROOT / "data.json"
-OUT = ROOT / "claims.json"
+from core.paths import ARTIFACTS, ROOT
+INTEL = ARTIFACTS / "intelligence.json"
+DATA = ARTIFACTS / "data.json"
+OUT = ARTIFACTS / "claims.json"
 
 
 def main() -> None:

@@ -107,10 +107,10 @@ async function get(u){ const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'}
 
 function render(){
   Promise.all([
-    get('./p2_personal_memory.json').catch(()=>null),
-    get('./p2_state.json').catch(()=>null),
-    get('./review_queue.json').catch(()=>null),
-    get('./second_brain.json').catch(()=>null)
+    get('./artifacts/p2_personal_memory.json').catch(()=>null),
+    get('./artifacts/p2_state.json').catch(()=>null),
+    get('./artifacts/review_queue.json').catch(()=>null),
+    get('./artifacts/second_brain.json').catch(()=>null)
   ]).then(([mem,state,queue,sb])=>{
     // 优先用权威产物；缺失则实时派生
     let live=false;

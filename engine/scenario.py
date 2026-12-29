@@ -3,7 +3,7 @@
 """Bounded scenario intelligence: explicit assumptions, no forecast masquerading."""
 from __future__ import annotations
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 
 SCENARIOS = {
     "trend_accelerates": {"label": "趋势继续加速", "watch": "同主题事件数量、独立来源与监管/资本动作继续增加"},
@@ -81,7 +81,7 @@ def build_scenarios(data: dict) -> dict:
 if __name__ == "__main__":
     import json
     from pathlib import Path
-    root = ROOT
+    root = ARTIFACTS
     data = json.loads((root / "intelligence.json").read_text(encoding="utf-8"))
     # intelligence.json contains nested outputs; be tolerant of missing temporal in older data.
     out = build_scenarios(data)

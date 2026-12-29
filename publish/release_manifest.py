@@ -13,12 +13,12 @@ from pathlib import Path
 from governance.production_quality_gate import run_gate
 from core.contract import RELEASE_CHANNEL, SCHEMA_VERSIONS
 
-from core.paths import ROOT
-OUTPUT = ROOT / "release_manifest.json"
+from core.paths import ARTIFACTS, ROOT
+OUTPUT = ARTIFACTS / "release_manifest.json"
 INDEX = ROOT / "index.html"
 
 
-def build_release_marker(*, source_commit: str, audit_path: Path = ROOT / "audit_ledger.json") -> str:
+def build_release_marker(*, source_commit: str, audit_path: Path = ARTIFACTS / "audit_ledger.json") -> str:
     """Create a stable release identity from the source commit and audited lineage."""
     audit_sha = "missing-audit"
     if audit_path.exists():
@@ -96,7 +96,7 @@ def _run_id_from_artifacts(root: Path) -> str | None:
     return None
 
 
-def _read_run_id(root: Path = ROOT) -> str | None:
+def _read_run_id(root: Path = ARTIFACTS) -> str | None:
     """取当前构建快照的 run_id；确实拿不到时返回 None，而不是猜一个。
 
     两级来源，优先级 run.json > 产物 _provenance：
@@ -126,7 +126,7 @@ def _read_run_id(root: Path = ROOT) -> str | None:
 
 def main() -> None:
     source_commit = os.environ.get("GITHUB_SHA", "unknown")
-    gate = run_gate(ROOT)
+    gate = run_gate(ARTIFACTS)
     marker = build_release_marker(source_commit=source_commit)
     if gate["status"] != "passed":
         raise SystemExit("Production quality gate failed: " + json.dumps(gate, ensure_ascii=False))
@@ -138,7 +138,7 @@ def main() -> None:
         release_channel=os.environ.get("RELEASE_CHANNEL", RELEASE_CHANNEL),
         release_marker=marker,
         production_quality_gate=gate,
-        run_id=_read_run_id(ROOT),
+        run_id=_read_run_id(ARTIFACTS),
     )
     OUTPUT.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     inject_release_marker(marker)

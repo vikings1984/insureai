@@ -1,6 +1,8 @@
 import json
 import tempfile
 import unittest
+
+from core.paths import artifact
 from pathlib import Path
 
 from p2 import p2_intelligence
@@ -147,7 +149,7 @@ class P2ProductionDataTests(unittest.TestCase):
     """
 
     def test_daily_brief_runs_on_production_data(self):
-        data_file = Path(__file__).resolve().parents[1] / "data.json"
+        data_file = artifact("data.json")
         if not data_file.exists():
             self.skipTest("data.json not present")
         with tempfile.TemporaryDirectory() as d:
@@ -221,7 +223,7 @@ class P2WatchlistExpansionTests(unittest.TestCase):
         ids = {w["id"] for w in state["watchlists"]}
         for wid in ("ma", "regulatory", "health"):
             self.assertIn(wid, ids, f"关注清单 {wid} 丢失")
-        data_file = Path(__file__).resolve().parents[1] / "data.json"
+        data_file = artifact("data.json")
         if not data_file.exists():
             self.skipTest("data.json not present")
         result = p2_intelligence.daily_brief(p2_intelligence.load_news(data_file), state)

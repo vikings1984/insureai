@@ -10,10 +10,10 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 LABELS = ROOT / "review_labels.json"
-QUEUE = ROOT / "review_queue.json"
-OUTPUT = ROOT / "calibration.json"
+QUEUE = ARTIFACTS / "review_queue.json"
+OUTPUT = ARTIFACTS / "calibration.json"
 MIN_SAMPLES = 3
 MAX_MULTIPLIER_SHIFT = 0.10
 

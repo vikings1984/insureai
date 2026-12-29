@@ -22,7 +22,7 @@
 (async()=>{const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TYPE_CLS={Company:'tp',Person:'ty',Event:'ct',Claim:'cl',Topic:'tp',Evidence:'',Product:'tp',Regulation:'ty'};
 const TOPIC_LABELS={ai_intelligent:'AI 智能',capital_reinsurance:'资本与再保',channel_transformation:'渠道转型',climate_catastrophe:'巨灾风险',digital_transformation:'数字化',pension_finance:'养老金融',product_innovation:'产品创新',regulatory_change:'监管变化'};
-try{const r=await fetch('knowledge_graph.json?t='+Date.now());if(!r.ok)throw 0;const g=await r.json();
+try{const r=await fetch('artifacts/knowledge_graph.json?t='+Date.now());if(!r.ok)throw 0;const g=await r.json();
 const NODES=g.nodes,EDGES=g.edges,STATS=g.stats;
 const byId={};for(const n of NODES)byId[n.id]=n;
 const idx={};for(const n of NODES){(idx[(n.name||'').toLowerCase()]??=[]).push(n);}

@@ -18,6 +18,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -122,7 +128,7 @@ jobs:
           python3 - <<'PY'
           import json
           from p2.p2_import_feedback import validate_feedback_row, validate_monitor_row
-          state = json.load(open('p2_state.json'))
+          state = json.load(open('artifacts/p2_state.json'))
           ids = {w.get('id') for w in state.get('watchlists', []) if w.get('id')}
           bad = []
           for row in state.get('feedback', []):

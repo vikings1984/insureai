@@ -6,9 +6,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 LABELS = ROOT / "review_labels.json"
-CORPUS = ROOT / "evaluation_cases.json"
+CORPUS = ARTIFACTS / "evaluation_cases.json"
 
 
 def promote() -> int:

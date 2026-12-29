@@ -2,7 +2,7 @@
  *
  * 背景一（首屏重复下载）：intelligence-ui / trust / claim-evidence / decision /
  * temporal 五个 UI 模块此前各自执行
- *   fetch('intelligence.json?t='+Date.now(), {cache:'no-store'})
+ *   fetch('artifacts/intelligence.json?t='+Date.now(), {cache:'no-store'})
  * 导致单次访问重复下载 intelligence.json 5 次（≈65 MB），且 ?t=Date.now() + no-store
  * 完全禁用了 HTTP 缓存。
  *
@@ -53,14 +53,14 @@
 
   /* 全量文件：权威产物，也是分片缺失时的兜底。 */
   function load() {
-    if (!_full) _full = getJson('intelligence.json');
+    if (!_full) _full = getJson('artifacts/intelligence.json');
     return _full;
   }
 
   /* 首屏分片：取不到就退回全量。 */
   function loadSummary() {
     if (!_summary) {
-      _summary = getJson('intelligence.summary.json')['catch'](function () { return load(); });
+      _summary = getJson('artifacts/intelligence.summary.json')['catch'](function () { return load(); });
     }
     return _summary;
   }
@@ -68,7 +68,7 @@
   /* 事件索引分片：取不到就退回全量。 */
   function loadIndex() {
     if (!_index) {
-      _index = getJson('intelligence.events.json')['catch'](function () { return load(); });
+      _index = getJson('artifacts/intelligence.events.json')['catch'](function () { return load(); });
     }
     return _index;
   }
@@ -84,7 +84,7 @@
           var key = lean.detail_chunk;
           if (key === undefined || key === null) return lean;
           if (!_chunks[key]) {
-            _chunks[key] = getJson('intelligence.detail.' + key + '.json')['catch'](function () { return null; });
+            _chunks[key] = getJson('artifacts/intelligence.detail.' + key + '.json')['catch'](function () { return null; });
           }
           return _chunks[key].then(function (bucket) {
             var extra = bucket && bucket.events && bucket.events[String(eventId)];

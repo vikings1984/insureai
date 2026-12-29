@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from decision.decision import CONTEXT_FIELDS, ROLE_ACTIONS, context_coverage
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 REQUIRED_ARTIFACTS = (
     "data.json",
     "intelligence.json",
@@ -197,7 +197,7 @@ def _check_versions(artifacts: dict) -> dict:
     return {"name": "derived_artifact_versions", "passed": not missing, "detail": {"missing_versions": missing}}
 
 
-def run_gate(root: Path = ROOT) -> dict:
+def run_gate(root: Path = ARTIFACTS) -> dict:
     artifacts = {name: _load(root, name) for name in REQUIRED_ARTIFACTS}
     checks = [
         _check_news(artifacts["data.json"]),

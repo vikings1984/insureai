@@ -8,8 +8,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from core.paths import ROOT
-INTEL = ROOT / "intelligence.json"
+from core.paths import ARTIFACTS, ROOT
+INTEL = ARTIFACTS / "intelligence.json"
 CONTRACT_VERSION = 1
 # v8：决策卡新增 context 六要素 + decisions_by_role 八角色分组（P1-2）。
 EXPECTED_VERSION = 8

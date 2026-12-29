@@ -54,8 +54,10 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-GRAPH_PATH = ROOT / "knowledge_graph.json"
-OUTPUT_PATH = ROOT / "kg_viz.json"
+sys.path.insert(0, str(ROOT))
+from core.paths import ARTIFACTS  # noqa: E402
+GRAPH_PATH = ARTIFACTS / "knowledge_graph.json"
+OUTPUT_PATH = ARTIFACTS / "kg_viz.json"
 
 VERSION = "kg-viz-v1.0"
 DEFAULT_LIMIT = 800

@@ -10,11 +10,11 @@ from core.contract import ARTIFACT_VERSIONS
 
 from governance.optimization_fix_verification import verify_fix
 
-from core.paths import ROOT
-TREND = ROOT / "module_health_trend.json"
-OUTPUT = ROOT / "optimization_backlog.json"
-HISTORY = ROOT / "optimization_backlog_history.json"
-HEALTH_HISTORY = ROOT / "module_health_history.json"
+from core.paths import ARTIFACTS, ROOT
+TREND = ARTIFACTS / "module_health_trend.json"
+OUTPUT = ARTIFACTS / "optimization_backlog.json"
+HISTORY = ARTIFACTS / "optimization_backlog_history.json"
+HEALTH_HISTORY = ARTIFACTS / "module_health_history.json"
 ACTIONS = {
     "event": "review clustering and entity-resolution rules",
     "trust": "review source independence, conflict detection, and evidence weighting",

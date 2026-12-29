@@ -35,9 +35,9 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-STATE_PATH = os.path.join(HERE, "review_state.json")
+STATE_PATH = os.path.join(str(ARTIFACTS), "review_state.json")
 
 STATE_VERSION = "1.0"
 

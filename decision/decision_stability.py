@@ -7,9 +7,9 @@ from pathlib import Path
 from datetime import datetime, timezone
 from core.contract import ARTIFACT_VERSIONS
 
-from core.paths import ROOT
-HISTORY = ROOT / "decision_history.json"
-OUTPUT = ROOT / "decision_stability.json"
+from core.paths import ARTIFACTS, ROOT
+HISTORY = ARTIFACTS / "decision_history.json"
+OUTPUT = ARTIFACTS / "decision_stability.json"
 MAX_SNAPSHOTS = 90
 WINDOW = 5
 
@@ -99,7 +99,7 @@ def build_stability(history: dict, current_decisions: list[dict]) -> dict:
 
 
 def main() -> None:
-    intelligence = json.loads((ROOT / "intelligence.json").read_text(encoding="utf-8"))
+    intelligence = json.loads((ARTIFACTS / "intelligence.json").read_text(encoding="utf-8"))
     history = _load_history()
     result = build_stability(history, intelligence.get("decisions", []))
     snapshots = (history.get("snapshots") or []) + [result["current_snapshot"]]

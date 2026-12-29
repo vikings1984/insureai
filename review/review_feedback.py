@@ -38,18 +38,18 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-DECISION = os.path.join(HERE, "review_decision.json")
+DECISION = os.path.join(str(ARTIFACTS), "review_decision.json")
 # 输入账本：人工登记写入（capture 脚本追加 registrations），**本模块只读不覆写**
-FEEDBACK = os.path.join(HERE, "review_feedback.json")
+FEEDBACK = os.path.join(str(ARTIFACTS), "review_feedback.json")
 # 输出报告：本模块生成的准确率汇总
-REPORT = os.path.join(HERE, "review_feedback_report.json")
-SUMMARY = os.path.join(HERE, "review_feedback_summary.json")
+REPORT = os.path.join(str(ARTIFACTS), "review_feedback_report.json")
+SUMMARY = os.path.join(str(ARTIFACTS), "review_feedback_summary.json")
 
 VERSION = "review-feedback-v1.0"
 MIN_SAMPLE = 30
-SUMMARY = os.path.join(HERE, "review_feedback_summary.json")
+SUMMARY = os.path.join(str(ARTIFACTS), "review_feedback_summary.json")
 
 # 人工反馈取值
 DECISIONS = {"accept", "reject", "modify", "defer"}

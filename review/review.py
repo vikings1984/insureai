@@ -6,13 +6,13 @@ import json
 from pathlib import Path
 from governance.trend_attribution import build_attribution
 from core.contract import ARTIFACT_VERSIONS
-from core.paths import ROOT
-INTEL = ROOT / 'intelligence.json'
-QUEUE = ROOT / 'review_queue.json'
-COUNTERFACTUAL = ROOT / 'counterfactual.json'
-CHANGE_IMPACT = ROOT / 'change_impact.json'
-EVIDENCE_AVAILABILITY = ROOT / 'evidence_availability.json'
-TREND_ATTRIBUTION = ROOT / 'trend_attribution.json'
+from core.paths import ARTIFACTS, ROOT
+INTEL = ARTIFACTS / 'intelligence.json'
+QUEUE = ARTIFACTS / 'review_queue.json'
+COUNTERFACTUAL = ARTIFACTS / 'counterfactual.json'
+CHANGE_IMPACT = ARTIFACTS / 'change_impact.json'
+EVIDENCE_AVAILABILITY = ARTIFACTS / 'evidence_availability.json'
+TREND_ATTRIBUTION = ARTIFACTS / 'trend_attribution.json'
 
 def _priority(event, decision, counterfactual=None, impact=None, evidence_availability=None, trend_attribution=None):
     score = int(event.get('scores', {}).get('intelligence_score') or 0); trust = (event.get('trust') or {}).get('level', 'low'); priority = 20

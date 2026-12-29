@@ -17,9 +17,9 @@ from typing import Any
 
 from engine.intelligence import build as build_intelligence
 
-from core.paths import ROOT
-STATE_PATH = Path(os.environ.get("INSUREAI_P2_STATE", ROOT / "p2_state.json"))
-OUTPUT_PATH = ROOT / "p2_daily_brief.json"
+from core.paths import ARTIFACTS, ROOT
+STATE_PATH = Path(os.environ.get("INSUREAI_P2_STATE", ARTIFACTS / "p2_state.json"))
+OUTPUT_PATH = ARTIFACTS / "p2_daily_brief.json"
 BRIEF_LIMIT = 20
 
 DEFAULT_STATE = {
@@ -191,7 +191,7 @@ def run(news: list[dict], state: dict | None = None) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--news", default=str(ROOT / "data.json"))
+    parser.add_argument("--news", default=str(ARTIFACTS / "data.json"))
     parser.add_argument("--watchlist", help="JSON object to upsert")
     parser.add_argument("--feedback", nargs=3, metavar=("EVENT_ID", "LABEL", "NOTE"))
     parser.add_argument("--monitor", nargs=2, metavar=("WATCHLIST_ID", "EVENT_ID"))

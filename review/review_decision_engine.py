@@ -32,10 +32,10 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-QUEUE = os.path.join(HERE, "review_queue.json")
-OUTPUT = os.path.join(HERE, "review_decision.json")
+QUEUE = os.path.join(str(ARTIFACTS), "review_queue.json")
+OUTPUT = os.path.join(str(ARTIFACTS), "review_decision.json")
 
 VERSION = "review-decision-v1.0"
 

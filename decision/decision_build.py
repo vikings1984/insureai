@@ -4,8 +4,8 @@ from pathlib import Path
 from core.contract import EXPECTED_VERSION
 from decision.decision import ROLE_ACTIONS, build_decisions, context_coverage
 
-from core.paths import ROOT
-INTEL = ROOT / 'intelligence.json'
+from core.paths import ARTIFACTS, ROOT
+INTEL = ARTIFACTS / 'intelligence.json'
 PER_ROLE_LIMIT = 12
 
 def main():

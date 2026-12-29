@@ -11,10 +11,10 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 
-OUTPUT = ROOT / "deployment_verification.json"
-RELEASE_MANIFEST = ROOT / "release_manifest.json"
+OUTPUT = ARTIFACTS / "deployment_verification.json"
+RELEASE_MANIFEST = ARTIFACTS / "release_manifest.json"
 MAX_RESPONSE_BYTES = 1_048_576
 
 

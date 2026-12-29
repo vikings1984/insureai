@@ -41,7 +41,7 @@ from core.contract import SCHEMA_VERSIONS
 from governance.production_quality_gate import run_gate
 from core.run import Run, create_run, stamp_provenance
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 STAGING = ROOT / "staging"
 MANIFEST_NAME = "manifest.json"
 
@@ -133,7 +133,7 @@ def _restamp_release_manifest(staging: Path, run: Run) -> None:
         prov_path.write_text(json.dumps(prov, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def build_staging(*, root: Path = ROOT, staging: Path = STAGING, run: Run | None = None) -> Run:
+def build_staging(*, root: Path = ARTIFACTS, staging: Path = STAGING, run: Run | None = None) -> Run:
     """Copy the production artifact set into ``staging/``, stamping provenance.
 
     Optional artifacts that are missing on disk are skipped silently; presence is
@@ -212,7 +212,7 @@ def validate_bundle(*, staging: Path = STAGING) -> dict:
     return gate
 
 
-def publish(*, staging: Path = STAGING, root: Path = ROOT) -> dict:
+def publish(*, staging: Path = STAGING, root: Path = ARTIFACTS) -> dict:
     """Atomically swap ``staging/`` -> ``root`` after validation.
 
     Guarantees: either the full bundle lands in root, or root is left exactly as it
@@ -255,7 +255,7 @@ def publish(*, staging: Path = STAGING, root: Path = ROOT) -> dict:
     return {"status": "published", "run_id": run.run_id, "artifact_count": len(targets)}
 
 
-def release(*, root: Path = ROOT, staging: Path = STAGING) -> dict:
+def release(*, root: Path = ARTIFACTS, staging: Path = STAGING) -> dict:
     """One-shot: build -> manifest -> validate -> publish."""
     run = create_run(root=root)
     build_staging(root=root, staging=staging, run=run)
@@ -265,7 +265,7 @@ def release(*, root: Path = ROOT, staging: Path = STAGING) -> dict:
 
 def _cli() -> None:
     ap = argparse.ArgumentParser(description="InsureAI Atomic Publish")
-    ap.add_argument("--root", default=str(ROOT))
+    ap.add_argument("--root", default=str(ARTIFACTS))
     ap.add_argument("--staging", default=str(STAGING))
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")

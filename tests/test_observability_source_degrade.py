@@ -26,13 +26,13 @@ class TestSourceDegrade(unittest.TestCase):
     def _setup(self, health: dict) -> str:
         d = tempfile.mkdtemp()
         _write(d, "data.json", {"source_health": health})
-        self._orig = observability.HERE
-        observability.HERE = d
+        self._orig = observability.ARTIFACT_ROOT
+        observability.ARTIFACT_ROOT = d
         return d
 
     def tearDown(self):
         if hasattr(self, "_orig"):
-            observability.HERE = self._orig
+            observability.ARTIFACT_ROOT = self._orig
 
     def test_low_value_unhealthy_suggested(self):
         d = self._setup({

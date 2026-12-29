@@ -6,10 +6,10 @@ import os
 from engine.claims import build_claims
 from engine.trust import summarize_event_trust
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-DATA=os.path.join(HERE,"data.json")
-INTEL=os.path.join(HERE,"intelligence.json")
+DATA=os.path.join(str(ARTIFACTS), "data.json")
+INTEL=os.path.join(str(ARTIFACTS), "intelligence.json")
 
 def main():
     data=json.load(open(DATA,encoding="utf-8"))

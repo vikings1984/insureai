@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """P0-C 下游 CE 联动审计（observability.section_ce_linkage）单元测试。
 
-不依赖生产产物：用临时目录写入合成 fixture，并 monkeypatch observability.HERE，
+不依赖生产产物：用临时目录写入合成 fixture，并 monkeypatch observability.ARTIFACT_ROOT，
 断言 review / monitoring / decision 三类下游表面的 CE 联动比例与告警行为。
 """
 from __future__ import annotations
@@ -24,13 +24,13 @@ class TestCeLinkage(unittest.TestCase):
         d = tempfile.mkdtemp()
         for name, obj in fixtures.items():
             _write(d, name, obj)
-        self._orig_here = observability.HERE
-        observability.HERE = d
+        self._orig_here = observability.ARTIFACT_ROOT
+        observability.ARTIFACT_ROOT = d
         return d
 
     def tearDown(self):
         if hasattr(self, "_orig_here"):
-            observability.HERE = self._orig_here
+            observability.ARTIFACT_ROOT = self._orig_here
 
     def test_healthy_when_all_linked(self):
         d = self._setup({

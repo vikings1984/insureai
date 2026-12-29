@@ -18,9 +18,9 @@ from engine.temporal import build_temporal_intelligence
 from engine.trend_intelligence import build_event_clusters
 from engine.trust import assess
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 
-CLAIMS_ARTIFACT = ROOT / "claims.json"
+CLAIMS_ARTIFACT = ARTIFACTS / "claims.json"
 CLAIM_EVIDENCE_MATCH_RATE_GATE = 0.6
 
 

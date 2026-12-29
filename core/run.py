@@ -23,7 +23,7 @@ from pathlib import Path
 
 from core.contract import SCHEMA_VERSIONS
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 RUN_FILENAME = "run.json"
 
 # Current intelligence engine version. Surfaced in every artifact so a released
@@ -89,7 +89,7 @@ class Run:
         )
 
 
-def create_run(*, build_sha: str | None = None, root: Path = ROOT) -> Run:
+def create_run(*, build_sha: str | None = None, root: Path = ARTIFACTS) -> Run:
     run = Run(run_id=new_run_id(), build_sha=build_sha or os.environ.get("GITHUB_SHA", "unknown"))
     run.save(root)
     return run

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from core.contract import CONTEXT_FIELDS, ROLE_ACTIONS
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 
 # P1-2 决策上下文：五个业务职能分面及其信号来源（全部为 event 已有信号的映射）。
 IMPACT_FACETS = {
@@ -53,7 +53,7 @@ NEXT_STEP_PREFIX = {"now": "优先处理", "soon": "列入近期计划", "watch"
 URGENCY = {"accelerating": "now", "forming": "soon", "cooling": "watch", "isolated": "watch"}
 LABELS = {"now": "高", "soon": "中", "watch": "低"}
 RANK = {"watch": 0, "soon": 1, "now": 2}
-CALIBRATION = ROOT / "calibration.json"
+CALIBRATION = ARTIFACTS / "calibration.json"
 
 
 def _now() -> str:

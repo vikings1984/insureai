@@ -7,7 +7,7 @@ from pathlib import Path
 from collections import Counter
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent
-DATA_FILE = PROJECT_ROOT / "data.json"
+DATA_FILE = (PROJECT_ROOT / "artifacts" / "data.json")
 
 # 已知渠道类型映射
 CHANNEL_MAP = {

@@ -13,8 +13,8 @@ from pathlib import Path
 
 from engine.intelligence import build
 
-from core.paths import ROOT
-DATA = ROOT / "data.json"
+from core.paths import ARTIFACTS, ROOT
+DATA = ARTIFACTS / "data.json"
 SEED = 20260821
 MAX_ITEMS = 500
 

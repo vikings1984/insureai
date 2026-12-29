@@ -25,8 +25,10 @@ from pathlib import Path
 from collections import Counter
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA_FILE = ROOT / "data.json"
-BASELINE_FILE = ROOT / "data.baseline.json"
+sys.path.insert(0, str(ROOT))
+from core.paths import ARTIFACTS  # noqa: E402
+DATA_FILE = ARTIFACTS / "data.json"
+BASELINE_FILE = ARTIFACTS / "data.baseline.json"
 COLLECT = ROOT / "ingest" / "collect.py"
 
 # 与 source-diversification/evaluate_sources.py 保持一致的股市噪声词表

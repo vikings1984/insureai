@@ -92,7 +92,7 @@
       document.getElementById('entities').innerHTML='<div class="empty">暂无主体数据</div>';
     }
     try{
-      const rq = await fetch('review_queue.json?t=' + Date.now(), {cache:'no-store'});
+      const rq = await fetch('artifacts/review_queue.json?t=' + Date.now(), {cache:'no-store'});
       if(rq.ok) state.reviewQueue = (await rq.json()).items || [];
       // 复核队列到位后重绘当前事件（可能带出 Human Review 区块）
       showEvent(state.current >= 0 ? state.current : 0);
@@ -291,7 +291,7 @@
     try{
       // 详情装配会渲染两次（索引条目 → 详情分块），缓存回放文档避免重复下载
       if(!replayDoc){
-        const res = await fetch('event_replays.json?t=' + Date.now(), {cache:'no-store'});
+        const res = await fetch('artifacts/event_replays.json?t=' + Date.now(), {cache:'no-store'});
         if(!res.ok) throw new Error('HTTP '+res.status);
         replayDoc = await res.json();
       }

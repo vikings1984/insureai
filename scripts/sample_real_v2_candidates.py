@@ -18,11 +18,14 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import sys
 import re
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from core.paths import ARTIFACTS  # noqa: E402
 
 RUMOR_RE = re.compile(
     r"\b(reportedly|reported|eyes|talks|consideration|could|may|preferred target|"
@@ -182,7 +185,7 @@ def _cluster(items: list[dict]) -> list[list[dict]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Sample proposed P1-4.1 benchmark candidates from production news")
-    parser.add_argument("--news", default=str(ROOT / "data.json"))
+    parser.add_argument("--news", default=str(ARTIFACTS / "data.json"))
     parser.add_argument("--out", default=str(ROOT / "benchmarks" / "real_v2" / "candidates.json"))
     parser.add_argument("--max-per-dimension", type=int, default=150)
     args = parser.parse_args()

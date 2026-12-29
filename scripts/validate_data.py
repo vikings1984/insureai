@@ -17,10 +17,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from core.contract import ARTIFACT_VERSIONS, validate  # noqa: E402
+from core.paths import artifact  # noqa: E402
 
 
 def load(name: str):
-    with (ROOT / name).open(encoding="utf-8") as f:
+    with artifact(name).open(encoding="utf-8") as f:
         return json.load(f)
 
 

@@ -4,12 +4,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT, artifact
 DEFAULT_OWNER_BY_ACTION = {"evidence_refresh": ["risk_intelligence_owner"], "exposure_mapping": ["portfolio_risk_owner", "operations_owner"], "trigger_thresholds": ["governance_owner"]}
 DEFAULT_OWNER_BY_REASON = {"deployment_configuration_missing": ["platform_owner", "release_owner"], "deployment_release_mismatch": ["release_owner", "platform_owner"], "deployment_not_verified": ["release_owner", "platform_owner"]}
 
 def _load(name: str, default):
-    path = ROOT / name
+    path = artifact(name)
     if not path.exists(): return default
     try: return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError): return default
@@ -68,7 +68,7 @@ def build_owner_view(radar: dict | None = None, readiness: dict | None = None, c
 
 def main() -> None:
     result = build_owner_view()
-    (ROOT / "owner_risk_view.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (ARTIFACTS / "owner_risk_view.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Owner risk view: {result['item_count']} items; credibility={result['credibility']['status']}; reasons={','.join(result['credibility']['reason_codes'])}")
 
 if __name__ == "__main__": main()

@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from core.paths import ROOT
-SCENARIO_PATH = ROOT / "scenario.json"
-OUTPUT = ROOT / "scenario_matrix.json"
+from core.paths import ARTIFACTS, ROOT
+SCENARIO_PATH = ARTIFACTS / "scenario.json"
+OUTPUT = ARTIFACTS / "scenario_matrix.json"
 
 COMMON_ACTIONS = [
     ("evidence_refresh", "持续刷新证据", "跟踪独立来源、监管原文与新增业务信号，避免单次新闻驱动决策。"),

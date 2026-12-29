@@ -10,10 +10,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from core.paths import ROOT
-MATRIX_PATH = ROOT / "scenario_matrix.json"
-TEMPORAL_PATH = ROOT / "intelligence.json"
-OUTPUT = ROOT / "action_triggers.json"
+from core.paths import ARTIFACTS, ROOT
+MATRIX_PATH = ARTIFACTS / "scenario_matrix.json"
+TEMPORAL_PATH = ARTIFACTS / "intelligence.json"
+OUTPUT = ARTIFACTS / "action_triggers.json"
 
 ROLES = ("executive", "product", "underwriting", "actuarial", "investment", "technology", "claims", "distribution")
 

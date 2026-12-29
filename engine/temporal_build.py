@@ -3,9 +3,9 @@ import json
 import os
 from engine.temporal import build_temporal_intelligence
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-INTEL = os.path.join(HERE, 'intelligence.json')
+INTEL = os.path.join(str(ARTIFACTS), 'intelligence.json')
 
 def main():
     with open(INTEL, encoding='utf-8') as f:

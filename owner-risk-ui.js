@@ -3,7 +3,7 @@
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');
 
-  fetch('owner_risk_view.json').then(r => r.ok ? r.json() : null).then(data => {
+  fetch('artifacts/owner_risk_view.json').then(r => r.ok ? r.json() : null).then(data => {
     if (!data) return;
     const host = document.createElement('section');
     host.className = 'owner-risk-view';

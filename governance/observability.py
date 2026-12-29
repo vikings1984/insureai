@@ -38,9 +38,12 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
+
+# 数据产物根（与 cwd 用的 HERE 分离：HERE 必须是仓库根，产物根可外置）
+ARTIFACT_ROOT = str(ARTIFACTS)
 HERE = str(ROOT)
-OUTPUT_PATH = os.path.join(HERE, "observability.json")
+OUTPUT_PATH = os.path.join(ARTIFACT_ROOT, "observability.json")
 
 VERSION = "1.0"
 
@@ -69,7 +72,7 @@ SEVERITY_WARNING = "warning"
 
 def _read_json(name: str):
     """读取根目录 json；缺失/损坏返回 None（观测自身不因单文件失败而崩）。"""
-    path = os.path.join(HERE, name)
+    path = os.path.join(ARTIFACT_ROOT, name)
     if not os.path.exists(path):
         return None
     try:

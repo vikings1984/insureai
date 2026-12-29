@@ -44,8 +44,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.paths import ROOT
-OUTPUT_PATH = ROOT / "p2_personal_memory.json"
+from core.paths import ARTIFACTS, ROOT
+OUTPUT_PATH = ARTIFACTS / "p2_personal_memory.json"
 
 VERSION = "p2.5-v1.0"
 
@@ -439,7 +439,7 @@ def build(
     # 决策账本：跨日按 event_id 去重累计的真实决策，提供**诚实**的样本量。
     # 账本条目只含 {event_id, role, urgency, action, decided_at}；
     # 用复核队列里同 event_id 的 topic/event_type 补全，信息来自同源事件、无损。
-    ledger_records = _load_ledger_records(ledger_path or (ROOT / "decisions_ledger.json"))
+    ledger_records = _load_ledger_records(ledger_path or (ARTIFACTS / "decisions_ledger.json"))
     review_by_eid = {r["event_id"]: r for r in review_records if r.get("event_id")}
     for rec in ledger_records:
         src = review_by_eid.get(rec.get("event_id"))
@@ -540,17 +540,17 @@ def run(
     out_path: Path | None = None,
     persist: bool = True,
 ) -> dict[str, Any]:
-    state = _load(state_path or ROOT / "p2_state.json")
-    queue = _load(queue_path or ROOT / "review_queue.json")
-    brief = _load(brief_path or ROOT / "p2_daily_brief.json")
+    state = _load(state_path or ARTIFACTS / "p2_state.json")
+    queue = _load(queue_path or ARTIFACTS / "review_queue.json")
+    brief = _load(brief_path or ARTIFACTS / "p2_daily_brief.json")
 
     # 图谱是可选输入：缺它只是派不出「关注主体」，其余记忆照常产出
     graph: dict | None = None
-    gp = graph_path or ROOT / "knowledge_graph.json"
+    gp = graph_path or ARTIFACTS / "knowledge_graph.json"
     if gp.exists():
         graph = json.loads(gp.read_text(encoding="utf-8"))
 
-    doc = build(state, queue, brief, graph, ledger_path=ledger_path or (ROOT / "decisions_ledger.json"))
+    doc = build(state, queue, brief, graph, ledger_path=ledger_path or (ARTIFACTS / "decisions_ledger.json"))
     validate(doc)
     if persist:
         (out_path or OUTPUT_PATH).write_text(

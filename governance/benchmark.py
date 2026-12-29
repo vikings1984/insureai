@@ -10,9 +10,9 @@ from engine.claims import build_claims
 from decision.decision import build_decisions
 from engine.intelligence import build
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 FIXTURE = ROOT / "benchmarks" / "event_claim_evidence_decision.json"
-OUTPUT = ROOT / "benchmark_results.json"
+OUTPUT = ARTIFACTS / "benchmark_results.json"
 
 SOURCE_DOMAINS = {
     "Reuters": "reuters.com",
@@ -151,7 +151,7 @@ def funnel_benchmark(artifact_path: Path | None = None) -> dict:
     （无单源监管/评级 bypass）。产物缺失则 graceful skip（available=False），不阻断流水线；
     出现假阳性则 precision<1.0，触发 safety 失败。
     """
-    path = artifact_path or (ROOT / "decisions_pending.json")
+    path = artifact_path or (ARTIFACTS / "decisions_pending.json")
     if not path.exists():
         return {"available": False, "decision_ready_precision": 1.0,
                 "decision_ready_count": 0, "human_override_rate": "n/a", "false_positives": [],

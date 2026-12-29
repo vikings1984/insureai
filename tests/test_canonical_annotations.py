@@ -12,6 +12,7 @@ from pathlib import Path
 
 from core import event_registry
 
+from core.paths import ARTIFACTS
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -65,7 +66,7 @@ class AnnotationQualityGateTests(unittest.TestCase):
         self.assertEqual(res["passed"], 30)
 
     def test_hard_cases_from_review(self):
-        anno = json.loads((ROOT / "canonical_annotation_set.json").read_text(encoding="utf-8"))
+        anno = json.loads((ARTIFACTS / "canonical_annotation_set.json").read_text(encoding="utf-8"))
         by_id = {c["id"]: c for c in anno["cases"]}
         # 必合：同一收购多源
         self.assertEqual(by_id["atbay-multisource-merge"]["expect_ce_count"], 1)

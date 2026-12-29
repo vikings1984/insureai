@@ -12,8 +12,8 @@ import json
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from core.paths import ROOT
-GRAPH = ROOT / "knowledge_graph.json"
+from core.paths import ARTIFACTS, ROOT
+GRAPH = ARTIFACTS / "knowledge_graph.json"
 DEFAULT_WINDOW_DAYS = 90
 
 

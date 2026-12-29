@@ -25,10 +25,10 @@ from engine.intelligence_signal import extract_signals
 from core.source_tiers import TIER_AUTHORITY, tier_for_item
 from core.source_registry import independent_source_groups
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-DATA_PATH = os.path.join(HERE, "data.json")
-OUTPUT_PATH = os.path.join(HERE, "intelligence.json")
+DATA_PATH = os.path.join(str(ARTIFACTS), "data.json")
+OUTPUT_PATH = os.path.join(str(ARTIFACTS), "intelligence.json")
 
 MODEL_VERSION = 4
 FINGERPRINT_VERSION = "efp-1"

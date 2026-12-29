@@ -36,11 +36,11 @@ from typing import Any
 from engine.intelligence import _event_similarity
 from p2.p2_intelligence import _match_watchlist, load_state
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 # store（跨天持久化的 seen/alert_history）与每轮输出报告必须分文件，
 # 否则报告会覆盖 store，导致下一轮连续性丢失。
-STORE_PATH = Path(os.environ.get("INSUREAI_P2_MONITOR", ROOT / "p2_monitoring_store.json"))
-OUTPUT_PATH = ROOT / "p2_monitoring.json"
+STORE_PATH = Path(os.environ.get("INSUREAI_P2_MONITOR", ARTIFACTS / "p2_monitoring_store.json"))
+OUTPUT_PATH = ARTIFACTS / "p2_monitoring.json"
 LINK_THRESHOLD = 0.35  # 跨月联动所需的最低事件相似度（中文标题 token 粗，阈值低于引擎聚类）
 ENTITY_LINK_THRESHOLD = 0.5  # 跨月联动的实体重叠下限（发展型故事保留多数实体）
 LINK_WINDOW_DAYS = 30  # 监控联动的回看窗口（远宽于引擎 96h 聚类窗，因已知实体）
@@ -305,14 +305,14 @@ def run_monitoring(events: list[dict], state: dict | None = None,
     }
     if persist:
         save_store(store)
-        (ROOT / "p2_monitoring.json").write_text(
+        (ARTIFACTS / "p2_monitoring.json").write_text(
             json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--news", default=str(ROOT / "data.json"),
+    parser.add_argument("--news", default=str(ARTIFACTS / "data.json"),
                         help="生产数据文件（含 news），将经引擎 build")
     parser.add_argument("--events", help="已构建的 intelligence 事件 JSON（含 events 数组）")
     args = parser.parse_args()

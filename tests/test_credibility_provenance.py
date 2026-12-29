@@ -19,12 +19,12 @@ class TestCredibilityProvenance(unittest.TestCase):
             }
             for name, value in fixtures.items():
                 (root / name).write_text(json.dumps(value), encoding="utf-8")
-            original = decision_credibility.ROOT
-            decision_credibility.ROOT = root
+            original = decision_credibility.ARTIFACT_ROOT
+            decision_credibility.ARTIFACT_ROOT = root
             try:
                 result = decision_credibility.build_credibility()
             finally:
-                decision_credibility.ROOT = original
+                decision_credibility.ARTIFACT_ROOT = original
             self.assertEqual(result["status"], "review")
             self.assertIn("provenance", result)
             self.assertEqual(result["provenance"]["quality"]["source"], "release_manifest.json")

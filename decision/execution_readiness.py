@@ -10,9 +10,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from core.paths import ROOT
-TRIGGERS = ROOT / "action_triggers.json"
-OUTPUT = ROOT / "execution_readiness.json"
+from core.paths import ARTIFACTS, ROOT
+TRIGGERS = ARTIFACTS / "action_triggers.json"
+OUTPUT = ARTIFACTS / "execution_readiness.json"
 
 PACKS = {
     "evidence_refresh": {

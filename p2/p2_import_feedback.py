@@ -29,8 +29,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.paths import ROOT
-STATE_PATH = ROOT / "p2_state.json"
+from core.paths import ARTIFACTS, ROOT
+STATE_PATH = ARTIFACTS / "p2_state.json"
 
 VERSION = "import-v1.1"
 
@@ -58,7 +58,7 @@ def load_by_event_id(ce_path: Path | None = None) -> dict[str, str] | None:
     缺失时返回 None（调用方退化为 fail-soft：保留原始 event_id 作为 ceid，
     避免图谱/Registry 缺文件时导入器整体不可用）。
     """
-    p = ce_path or (ROOT / "canonical_events.json")
+    p = ce_path or (ARTIFACTS / "canonical_events.json")
     if not p.exists():
         return None
     data = json.loads(Path(p).read_text(encoding="utf-8"))
@@ -311,7 +311,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="导入 Review UI 采集的反馈 / 跟踪书签到 p2_state.json")
     parser.add_argument("path", help="导出 JSON 文件，或含 ```json 块的 GitHub Issue 正文")
     parser.add_argument("--state", default=str(STATE_PATH), help="目标 p2_state.json 路径")
-    parser.add_argument("--ce", default=str(ROOT / "canonical_events.json"),
+    parser.add_argument("--ce", default=str(ARTIFACTS / "canonical_events.json"),
                         help="S1 Canonical Event Registry 路径（提供 event_id→canonical_event_id 映射）")
     parser.add_argument("--no-persist", action="store_true", help="只校验不写文件")
     args = parser.parse_args()

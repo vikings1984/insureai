@@ -7,8 +7,8 @@ import subprocess
 from pathlib import Path
 from core.contract import ARTIFACT_VERSIONS
 
-from core.paths import ROOT
-OUTPUT = ROOT / "change_impact.json"
+from core.paths import ARTIFACTS, ROOT
+OUTPUT = ARTIFACTS / "change_impact.json"
 
 
 def _load_json_text(text):
@@ -74,7 +74,7 @@ def compare_intelligence(previous: dict, current: dict) -> dict:
 
 
 def build_impact() -> dict:
-    current_path = ROOT / "intelligence.json"
+    current_path = ARTIFACTS / "intelligence.json"
     current = _load_json_text(current_path.read_text(encoding="utf-8")) if current_path.exists() else {}
     previous = load_baseline()
     return compare_intelligence(previous, current)

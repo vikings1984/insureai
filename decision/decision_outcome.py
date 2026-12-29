@@ -37,12 +37,12 @@ import os
 import sys
 from datetime import datetime, timezone
 
-from core.paths import ROOT
+from core.paths import ARTIFACTS, ROOT
 HERE = str(ROOT)
-LEDGER = os.path.join(HERE, "decisions_ledger.json")
+LEDGER = os.path.join(str(ARTIFACTS), "decisions_ledger.json")
 # 人工登记入口（不存在则全部 outcome 为 null —— 这是"诚实"的默认状态）
-INPUT = os.path.join(HERE, "decision_outcome_input.json")
-OUTPUT = os.path.join(HERE, "decision_outcome.json")
+INPUT = os.path.join(str(ARTIFACTS), "decision_outcome_input.json")
+OUTPUT = os.path.join(str(ARTIFACTS), "decision_outcome.json")
 
 VERSION = "outcome-v1.0"
 MIN_SAMPLE = 30

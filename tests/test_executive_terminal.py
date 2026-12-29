@@ -77,16 +77,16 @@ def build_with(**artifacts) -> dict:
             # observability_json=… → 写入 observability.json
             name = f"{key[:-5]}.json" if key.endswith("_json") else key
             (root / name).write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
-        old_root, old_output = et.ROOT, et.OUTPUT
+        old_root, old_output = et.ARTIFACT_ROOT, et.OUTPUT
         try:
-            et.ROOT = root
+            et.ARTIFACT_ROOT = root
             et.OUTPUT = root / "executive_terminal.json"
             with open(os.devnull, "w", encoding="utf-8") as devnull:
                 with contextlib.redirect_stdout(devnull):
                     et.main()
             return json.loads(et.OUTPUT.read_text(encoding="utf-8"))
         finally:
-            et.ROOT, et.OUTPUT = old_root, old_output
+            et.ARTIFACT_ROOT, et.OUTPUT = old_root, old_output
 
 
 def _nested_keys(value) -> set:
@@ -116,15 +116,15 @@ class ExecutiveTerminalTests(unittest.TestCase):
             (root / "daily_risk_radar.json").write_text(json.dumps({"items": [{"title": "数据新鲜度", "reason": "需关注"}]}), encoding="utf-8")
             (root / "decision_credibility.json").write_text(json.dumps({"status": "review"}), encoding="utf-8")
             (root / "deployment_verification.json").write_text(json.dumps({"status": "verified", "verified": True, "release_marker": "insureai-x", "marker_found": True}), encoding="utf-8")
-            old_root, old_output = executive_terminal.ROOT, executive_terminal.OUTPUT
-            executive_terminal.ROOT = root
+            old_root, old_output = executive_terminal.ARTIFACT_ROOT, executive_terminal.OUTPUT
+            executive_terminal.ARTIFACT_ROOT = root
             executive_terminal.OUTPUT = root / "executive_terminal.json"
             try:
                 with patch.dict(os.environ, {"GITHUB_SHA": "abc123"}, clear=False):
                     executive_terminal.main()
                 output = json.loads((root / "executive_terminal.json").read_text(encoding="utf-8"))
             finally:
-                executive_terminal.ROOT, executive_terminal.OUTPUT = old_root, old_output
+                executive_terminal.ARTIFACT_ROOT, executive_terminal.OUTPUT = old_root, old_output
         self.assertEqual(output["source_commit"], "abc123")
         self.assertEqual(output["summary"]["event_count"], 1)
         self.assertEqual(output["summary"]["cross_checked_claims"], 2)
@@ -135,15 +135,15 @@ class ExecutiveTerminalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             (root / "intelligence.json").write_text(json.dumps({"events": [], "radar": {"topic_trends": []}}), encoding="utf-8")
-            old_root, old_output = executive_terminal.ROOT, executive_terminal.OUTPUT
-            executive_terminal.ROOT = root
+            old_root, old_output = executive_terminal.ARTIFACT_ROOT, executive_terminal.OUTPUT
+            executive_terminal.ARTIFACT_ROOT = root
             executive_terminal.OUTPUT = root / "executive_terminal.json"
             try:
                 with patch.dict(os.environ, {"GITHUB_SHA": "def456"}, clear=False):
                     executive_terminal.main()
                 output = json.loads((root / "executive_terminal.json").read_text(encoding="utf-8"))
             finally:
-                executive_terminal.ROOT, executive_terminal.OUTPUT = old_root, old_output
+                executive_terminal.ARTIFACT_ROOT, executive_terminal.OUTPUT = old_root, old_output
         self.assertEqual(output["source_commit"], "def456")
         self.assertEqual(output["summary"]["deployment_status"], "unknown")
 
@@ -194,14 +194,14 @@ class SystemHealthTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             (root / "observability.json").write_text("{ not json", encoding="utf-8")
-            old_root, old_output = et.ROOT, et.OUTPUT
+            old_root, old_output = et.ARTIFACT_ROOT, et.OUTPUT
             try:
-                et.ROOT = root
+                et.ARTIFACT_ROOT = root
                 et.OUTPUT = root / "executive_terminal.json"
                 et.main()
                 out = json.loads(et.OUTPUT.read_text(encoding="utf-8"))
             finally:
-                et.ROOT, et.OUTPUT = old_root, old_output
+                et.ARTIFACT_ROOT, et.OUTPUT = old_root, old_output
         self.assertFalse(out["system_health"]["available"])
 
     def test_health_labels_cover_every_status(self):

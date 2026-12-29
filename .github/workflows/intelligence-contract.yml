@@ -14,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # P4：数据产物已移出 Git 跟踪，先按 artifacts.lock.json 从 Release 取回。
+      - name: Restore data artifacts (P4)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/artifacts_store.py restore
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -42,7 +48,7 @@ jobs:
           from pathlib import Path
           from core.contract import ARTIFACT_VERSIONS
           allowed = {'single_source', 'cross_checked', 'conflicted', 'unverified'}
-          data = json.loads(Path('claims.json').read_text(encoding='utf-8'))
+          data = json.loads(Path('artifacts/claims.json').read_text(encoding='utf-8'))
           assert data.get('version') == ARTIFACT_VERSIONS['claims.json'], data.get('version')
           assert isinstance(data.get('events'), list)
           for event in data['events']:

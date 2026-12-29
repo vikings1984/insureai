@@ -17,26 +17,26 @@
   'use strict';
   var CDN = 'https://vikings1984.github.io/insureai/';
 
-  // 外置到 Pages CDN 的文件（与 build_worker_dist.py EXTERNAL_JSON 一致）
+  // 外置到 Pages CDN 的文件（键为站点路径；与 build_worker_dist.py 的 EXTERNAL_JSON 一致（均已带 artifacts/ 前缀））
   var EXTERNAL = {
-    'intelligence.json': 1,
-    'knowledge_graph.json': 1,
-    'claims.json': 1,
-    'data.json': 1,
-    'research.json': 1,
-    'kg_viz.json': 1,
-    'canonical_events.json': 1,
-    'second_brain.json': 1,
-    'p2_personal_memory.json': 1,
-    'p2_daily_brief.json': 1,
-    'p2_state.json': 1,
-    'p2_alerts.json': 1,
-    'decisions_pending.json': 1,
-    'review_queue.json': 1,
-    'event_replays.json': 1,
-    'action_triggers.json': 1,
-    'owner_risk_view.json': 1,
-    'execution_readiness.json': 1,
+    'artifacts/intelligence.json': 1,
+    'artifacts/knowledge_graph.json': 1,
+    'artifacts/claims.json': 1,
+    'artifacts/data.json': 1,
+    'artifacts/research.json': 1,
+    'artifacts/kg_viz.json': 1,
+    'artifacts/canonical_events.json': 1,
+    'artifacts/second_brain.json': 1,
+    'artifacts/p2_personal_memory.json': 1,
+    'artifacts/p2_daily_brief.json': 1,
+    'artifacts/p2_state.json': 1,
+    'artifacts/p2_alerts.json': 1,
+    'artifacts/decisions_pending.json': 1,
+    'artifacts/review_queue.json': 1,
+    'artifacts/event_replays.json': 1,
+    'artifacts/action_triggers.json': 1,
+    'artifacts/owner_risk_view.json': 1,
+    'artifacts/execution_readiness.json': 1,
     'executive_terminal.json': 1
   };
 
