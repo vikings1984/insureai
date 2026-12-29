@@ -150,7 +150,10 @@ def restore(force: bool = False) -> dict:
             name = Path(member.name)
             if name.parts[:1] != ("artifacts",) or len(name.parts) != 2:
                 raise SystemExit(f"bundle 内容非法（只允许 artifacts/<file>）: {member.name}")
-            tar.extract(member, ROOT)
+            try:  # Python ≥3.12 的 data filter；3.11 无此参数
+                tar.extract(member, ROOT, filter="data")
+            except TypeError:
+                tar.extract(member, ROOT)
     if str(source) != _bundle_source() and Path(source).name.startswith(".artifacts-restore-"):
         Path(source).unlink(missing_ok=True)
     result = verify()
